@@ -15,7 +15,7 @@
 // Without DATABASE_URL (Vercel): only the super admins (env SUPER_ADMINS) sign in, uid null; history is empty.
 import { connect } from '../db/client.mjs';
 import { storage } from '../db/storage.mjs';
-import { verifyGoogleToken } from '../db/google.mjs';
+import { googleClientId, verifyGoogleToken } from '../db/google.mjs';
 import { readStaff, sessionCookie, clearCookie, ADMIN_ROLES, type StaffSession } from '../db/staffSession.mjs';
 import { signInPerson, stillAllowed, listStaff, addStaff, updateStaff, staffHistory, scoreLead, missing, quotaOf, guestSettings, saveGuestSettings } from '../db/staffUsers.mjs';
 
@@ -80,6 +80,7 @@ async function handle(req: Request): Promise<Response> {
   const post = req.method === 'POST';
 
   if (what === 'google' && post) {
+    if (!googleClientId()) return json({ error: 'Google sign-in is not configured yet.', code: 'auth_not_configured' }, 503);
     if (over('in:' + ipOf(req), envInt('SIGNIN_PER_IP_10MIN', 60), 10 * 60_000)) return json({ error: 'Too many sign-ins from this network. Please wait a few minutes.', code: 'busy' }, 429);
     const b = await body(req);
     let who;

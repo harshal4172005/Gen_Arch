@@ -4,8 +4,7 @@
 //   verifyGoogleToken(jwt) -> {sub, email, name, picture} | throws (Error with code 'bad_token')
 import { createPublicKey, verify } from 'node:crypto';
 
-export const DEFAULT_CLIENT_ID = '1073758307060-ilmob1ql8dcpq9qp10tpqsn1evs9qodt.apps.googleusercontent.com';
-export const googleClientId = () => process.env.GOOGLE_CLIENT_ID || DEFAULT_CLIENT_ID;
+export const googleClientId = () => (process.env.GOOGLE_CLIENT_ID || '').trim();
 const CERTS = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
 const SKEW = 60;
@@ -25,6 +24,7 @@ const bad = (why) => Object.assign(new Error('bad token: ' + why), { code: 'bad_
 const part = (s) => { try { return JSON.parse(Buffer.from(s, 'base64url').toString('utf8')); } catch { throw bad('not json'); } };
 
 export async function verifyGoogleToken(jwt, clientId = googleClientId()) {
+  if (!clientId) throw Object.assign(new Error('Google sign-in is not configured.'), { code: 'auth_not_configured' });
   if (typeof jwt !== 'string' || jwt.length > 8000) throw bad('missing');
   const [h, p, s] = jwt.split('.');
   if (!h || !p || !s) throw bad('shape');

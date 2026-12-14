@@ -3,7 +3,7 @@
 // Secret: STAFF_SESSION_SECRET, else sha256 of ADMIN_PASSWORD + DATABASE_URL (both server-only).
 //   readStaff(req)            -> {uid, email, name, role} | null (signature + expiry only; /me re-checks the database)
 //   sessionCookie(req, user)  -> Set-Cookie value (30 days) · clearCookie(req) -> Set-Cookie that removes it
-//   superAdmins() / isSuper(email)   env SUPER_ADMINS (comma list) or the built-in hashed defaults; always allowed, role 'super'
+//   superAdmins() / isSuper(email)   only explicitly configured SUPER_ADMINS; no built-in accounts
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 export const STAFF_COOKIE = 'genarch_staff';
@@ -15,28 +15,28 @@ export const ROLES = ['guest', 'client', 'staff', 'admin', 'super'];
 export const ADMIN_ROLES = ['admin', 'super'];
 
 const secret = () => process.env.STAFF_SESSION_SECRET
-  || createHash('sha256').update(`genarch-staff-v1|${process.env.ADMIN_PASSWORD || ''}|${process.env.DATABASE_URL || ''}`).digest('hex');
+  || ((process.env.ADMIN_PASSWORD || process.env.DATABASE_URL)
+    ? createHash('sha256').update(`genarch-staff-v1|${process.env.ADMIN_PASSWORD || ''}|${process.env.DATABASE_URL || ''}`).digest('hex')
+    : null);
 const mac = (v) => createHmac('sha256', secret()).update(v).digest('base64url');
 
-// The default super admins are kept only as sha256 hashes of their lowercased Google email (no plain address in the code
-// or the bundle); env SUPER_ADMINS (plain comma list) replaces them when set (tests, other installs).
-// was: export const superAdmins = () => (process.env.SUPER_ADMINS ?? '<the two default emails>').split(',')...
-const SUPER_HASHES = ['495ac459fe67156a43d0d59cfb21795d81646a3a45001ba67c30b2c7ed88df8f', '26524247d507d6a185c1acaefd556264fd9dbb16689ef6f474b158ddfa6440ad'];
-const sha = (v) => createHash('sha256').update(v).digest('hex');
+// The project owner must explicitly supply every super-admin email.
 export const superAdmins = () => (process.env.SUPER_ADMINS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 export const isSuper = (email) => {
   const e = String(email ?? '').trim().toLowerCase();
   if (!e) return false;
-  return process.env.SUPER_ADMINS != null ? superAdmins().includes(e) : SUPER_HASHES.includes(sha(e));
+  return superAdmins().includes(e);
 };
 
 export function signStaff(user, days = STAFF_DAYS) {
+  if (!secret()) throw new Error('Staff session signing is not configured. Set STAFF_SESSION_SECRET.');
   const body = Buffer.from(JSON.stringify({ uid: user.uid ?? null, email: user.email, name: user.name ?? '', role: user.role,
     exp: Date.now() + days * 86400e3 })).toString('base64url');
   return `${body}.${mac(body)}`;
 }
 
 export function verifyStaff(raw) {
+  if (!secret()) return null;
   if (typeof raw !== 'string' || raw.length > 2000) return null;
   const [body, sig] = raw.split('.');
   if (!body || !sig) return null;

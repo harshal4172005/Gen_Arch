@@ -40,8 +40,11 @@ const userShape = (u) => ({ id: Number(u.id), email: u.email ?? null, role: u.ro
 
 // ---------- staff recognition (migration 013) ----------
 // Phone = its last 10 digits, email = lowercased. The database keeps HMAC-sha256(pepper) of each for lookups; the pepper is
-// STAFF_PEPPER (server env) or a constant. Devices get only offlineSalt()-salted sha256 hashes (never the plain values).
-const PEPPER = () => process.env.STAFF_PEPPER || 'eye360-staff-pepper-v1';
+// STAFF_PEPPER (server env). Devices get only offlineSalt()-salted sha256 hashes (never the plain values).
+const PEPPER = () => {
+  if (!process.env.STAFF_PEPPER) throw new Error('Staff recognition is not configured. Set STAFF_PEPPER.');
+  return process.env.STAFF_PEPPER;
+};
 export const normPhone = (p) => { const d = String(p ?? '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; };
 export const idHash = (kind, v) => (v ? createHmac('sha256', PEPPER()).update(`${kind}:${v}`).digest('hex') : null);
 export const offlineSalt = () => createHmac('sha256', PEPPER()).update('offline-v1').digest('hex').slice(0, 32);

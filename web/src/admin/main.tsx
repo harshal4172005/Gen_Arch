@@ -53,7 +53,7 @@ function useNarrow(px = 900) {
 
 // Google sign-in for the admin panel: same Client ID, same POST /api/auth/google + genarch_staff session as the studio.
 // Admin / Super admin go straight in; Staff are refused here (they use the studio); unknown = "Not allowed".
-const GOOGLE_CLIENT_ID = '1073758307060-ilmob1ql8dcpq9qp10tpqsn1evs9qodt.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 let gsiLoad: Promise<any> | null = null;
 const loadGsi = () => (gsiLoad ??= new Promise((res, rej) => {
   const w = window as any;
@@ -69,6 +69,7 @@ function GoogleLogin() {
   const box = useRef<HTMLDivElement>(null);
   const [msg, setMsg] = useState<{ text: string; staff?: boolean } | null>(null);
   useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
     let live = true;
     loadGsi().then((g) => {
       if (!live || !box.current) return;
@@ -90,6 +91,7 @@ function GoogleLogin() {
   }, []);
   return (
     <div className="g-login" data-testid="admin-google">
+      {!GOOGLE_CLIENT_ID && <p className="hint">Google sign-in is not configured yet.</p>}
       <div ref={box} className="g-btn" />
       {msg && <p className="error" role="alert" data-testid="admin-google-error">{msg.text}{msg.staff && <> <a href="/" data-testid="admin-back-studio">Back to the studio</a></>}</p>}
     </div>

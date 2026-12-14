@@ -22,6 +22,8 @@ npm run build:server
 
 AI generation, Google sign-in, persistence and image storage require your own environment settings. Keep credentials in `web/.env`; environment files are excluded from Git. Set `VITE_SITE_URL` to your GenArch deployment URL when publishing.
 
+Copy `web/.env.example` to `web/.env` and fill it with your own settings. There are no built-in Google client IDs or super-admin accounts. Set `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` to your own OAuth client ID, `SUPER_ADMINS` to your owner emails, and `STAFF_SESSION_SECRET` to a new random secret. Until configured, Google sign-in stays disabled and its SDK is not loaded.
+
 ## Project structure
 
 - `web/`: visitor app, admin panel, API and server.

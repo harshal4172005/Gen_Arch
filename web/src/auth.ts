@@ -13,7 +13,7 @@ export interface HistLead { id: string | number; name: string; phone: string; em
 // rooms: same shape as AiRoom (aiClient.ts); kept loose here so this module stays light
 export interface HistVisitor { lead: HistLead; rooms: any[]; designs: any[] }
 
-export const GOOGLE_CLIENT_ID = '1073758307060-ilmob1ql8dcpq9qp10tpqsn1evs9qodt.apps.googleusercontent.com';
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 export const GSI_SRC = 'https://accounts.google.com/gsi/client';
 const USER_KEY = 'genarch_staff_user';
 const HIST_KEY = 'genarch_staff_history';
@@ -214,6 +214,7 @@ if (typeof window !== 'undefined') {
 /** Load Google Identity Services once. */
 let gsi: Promise<any> | null = null;
 export function loadGsi(): Promise<any> {
+  if (!GOOGLE_CLIENT_ID) return Promise.reject(new Error('Google sign-in is not configured.'));
   return (gsi ??= new Promise((res, rej) => {
     if ((window as any).google?.accounts?.id) return res((window as any).google);
     const s = document.createElement('script');

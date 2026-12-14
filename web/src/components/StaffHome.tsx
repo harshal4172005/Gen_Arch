@@ -21,7 +21,7 @@ export function SignIn() {
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
   useEffect(() => {
-    if (!online) return;
+    if (!online || !GOOGLE_CLIENT_ID) return;
     let live = true;
     loadGsi().then((g) => {
       if (!live || !btn.current) return;
@@ -44,8 +44,10 @@ export function SignIn() {
         <Logo h={72} />
         {/* was: <h1>Showroom studio</h1><p className="sub">Sign in with your work Google account</p> */}
         <h1>GenArch AI Studio</h1>
-        <p className="sub" data-testid="signin-pitch">Sign in with Google to try 3 free AI designs</p>
-        {online
+        <p className="sub" data-testid="signin-pitch">{GOOGLE_CLIENT_ID ? 'Sign in with Google to try 3 free AI designs' : 'Sign-in is not configured yet.'}</p>
+        {!GOOGLE_CLIENT_ID
+          ? <p className="sub" data-testid="signin-unconfigured">GenArch will be ready to sign in once its own Google account settings are added.</p>
+          : online
           ? <div ref={btn} className="gsi-btn" data-testid="google-button" aria-busy={busy} />
           : <p className="sub signin-off" role="status" data-testid="signin-offline">Connect to the internet to sign in the first time.</p>}
         {busy && <p className="sub" role="status">Signing in…</p>}
