@@ -1,0 +1,28 @@
+node_modules/
+web/dist/
+qa/
+__pycache__/
+.DS_Store
+.env
+.vercel
+.env*
+tests/fixtures/
+leads/
+imports/
+
+# test screenshots go to a temporary folder that is never committed
+test-output/
+screenshots/
+web/dist-server/
+
+# Local build metadata and credentials
+*.tsbuildinfo
+*.log
+*.pem
+*.key
+
+# Public setup template, with no credentials
+!web/.env.example
+
+# Font binaries are local assets; do not redistribute them in the public repository.
+web/src/fonts/*.woff2

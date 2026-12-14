@@ -1,0 +1,11 @@
+/studio/
+/screenshots/
+/qa/
+/tools/
+/tests/
+/brand/genarch-logo.png
+/web/node_modules/
+/web/dist/
+/web/.env
+/leads/
+/test-output/

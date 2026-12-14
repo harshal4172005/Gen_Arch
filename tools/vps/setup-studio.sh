@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Studio website + admin on the VPS (replaces Vercel). Run as root on the VPS; safe to run again.
+# Does NOT touch other services: it adds one system user, one systemd service (port 127.0.0.1:4010)
+# and one nginx site. HTTPS: certbot for studio.genarch.example.com only.
+#   /opt/genarch/web/dist, dist-server   built site and server (replaced on every deploy)
+#   /opt/genarch/studio, web/public/studio   live catalogue and rooms the admin writes (never overwritten by a deploy)
+#   /opt/genarch/leads                   visitor leads (until they move to Supabase)
+#   /etc/genarch.env                     secrets, readable by root and the service only
+set -euo pipefail
+DOMAIN="studio.genarch.example.com"
+APP=/opt/genarch
+PORT=4010
+[ "$(id -u)" = 0 ] || { echo "Run as root."; exit 1; }
+
+if ! systemctl is-active --quiet genarch-studio 2>/dev/null && ss -tln | grep -qE "127.0.0.1:$PORT\s"; then
+  echo "Port $PORT is in use by something else. Nothing changed."; exit 1
+fi
+
+id genarch >/dev/null 2>&1 || useradd --system --no-create-home --home-dir "$APP" --shell /usr/sbin/nologin genarch
+mkdir -p "$APP/web/dist" "$APP/web/dist-server" "$APP/web/public" "$APP/studio" "$APP/leads"
+chown -R genarch:genarch "$APP"
+
+[ -f /etc/genarch.env ] || { touch /etc/genarch.env; }
+chown root:genarch /etc/genarch.env; chmod 640 /etc/genarch.env
+
+cat > /etc/systemd/system/genarch-studio.service <<EOF
+[Unit]
+Description=GenArch Interior Studio (site + admin API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=genarch
+Group=genarch
+WorkingDirectory=$APP/web
+EnvironmentFile=/etc/genarch.env
+Environment=PORT=$PORT HOST=127.0.0.1 NODE_ENV=production LEADS_DIR=$APP/leads
+ExecStart=/usr/bin/node $APP/web/dist-server/server.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable genarch-studio
+
+if [ ! -e /etc/nginx/sites-available/$DOMAIN ]; then
+cat > /etc/nginx/sites-available/$DOMAIN <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $DOMAIN;
+    client_max_body_size 60m;
+
+    location / {
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 120s;
+    }
+}
+EOF
+  ln -sf /etc/nginx/sites-available/$DOMAIN /etc/nginx/sites-enabled/$DOMAIN
+  if nginx -t; then systemctl reload nginx; else rm -f /etc/nginx/sites-enabled/$DOMAIN; echo "nginx test failed: site removed, nothing changed"; exit 1; fi
+  certbot --nginx --non-interactive --redirect --cert-name $DOMAIN -d $DOMAIN
+  nginx -t && systemctl reload nginx
+else
+  echo "nginx site for $DOMAIN already exists: left as it is."
+fi
+# daily keep-awake for the Supabase free plan (it pauses after ~7 days without activity)
+echo "17 3 * * * root curl -fsS -m 30 http://127.0.0.1:$PORT/healthz/db >> /var/log/genarch-ping.log 2>&1" > /etc/cron.d/genarch-ping
+chmod 644 /etc/cron.d/genarch-ping
+echo "Setup done. Now deploy from your PC: bash tools/vps/deploy.sh --seed"

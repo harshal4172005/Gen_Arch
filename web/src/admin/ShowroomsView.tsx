@@ -1,0 +1,214 @@
+// Workspaces page (FEATURE_SHOWROOMS=1; "showroom" in the code and tables). Super admin: every workspace + "New workspace"
+// (name + owner; the owner gets an admin login). Workspace admin: only theirs (configs, export, branding). People: UsersView.
+// A config is edited in the Catalogue tab (onEdit).
+import { useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { api, type AdminUser, type CatalogueConfig, type Showroom } from './api';
+import { useDialog, type Dialogs } from './Dialog';
+import type { Dataset } from '../types';
+
+export interface Editing { showroomId: string; showroomName: string; configId: number | null; configName: string }
+interface Props { user: AdminUser; editing: Editing | null; onEdit(e: Editing): void; notify(text: string, ok?: boolean): void; current?: Dataset | null }
+
+const card: CSSProperties = { border: '1px solid var(--a-line)', borderRadius: 10, padding: 16, margin: '0 0 16px', background: 'var(--a-node)', color: 'var(--a-text)' };
+const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' };
+
+export function ShowroomsView({ user, editing, onEdit, notify, current = null }: Props) {
+  const [dlg, dialogNode] = useDialog();
+  const [data, setData] = useState<{ showrooms: Showroom[]; configs: CatalogueConfig[]; users: AdminUser[]; master: string } | null>(null);
+  const load = useCallback(() => api.showrooms().then(setData).catch((e) => notify(e.message)), [notify]);
+  useEffect(() => { void load(); }, [load]);
+  const isSuper = user.role === 'super';
+  const run = async (fn: () => Promise<unknown>, ok: string) => { try { await fn(); notify(ok, true); await load(); } catch (e) { notify((e as Error).message); } };
+  const [ns, setNs] = useState({ name: '', ownerName: '', phone: '', email: '', password: '' });
+  if (!data) return <div className="view center">Loading</div>;
+  const createWs = async () => {
+    try {
+      const out = await api.showroomCreate('', ns.name, { name: ns.ownerName, phone: ns.phone || undefined, email: ns.email, password: ns.password || undefined });
+      setNs({ name: '', ownerName: '', phone: '', email: '', password: '' });
+      await load();
+      await dlg.info({ title: `Workspace ${out.showroom.name} added`, text: out.tempPassword
+        ? `${ns.ownerName} can log in now as the workspace admin.\nEmail: ${ns.email}\nTemporary password: ${out.tempPassword}\nThis password is shown only once: copy it now.`
+        : `${ns.ownerName} can log in now as the workspace admin with ${ns.email} and the password you typed.` });
+    } catch (e) { notify((e as Error).message); }
+  };
+
+  return (
+    <div style={{ height: '100%', overflow: 'auto' }} data-testid="showrooms-view"><div style={{ padding: 24, maxWidth: 980, margin: '0 auto' }}>
+      {isSuper && (
+        <div style={card}>
+          <h2>New workspace</h2>
+          <p className="hint">For a showroom, builder, architect, designer or expo. It starts with a copy of the main catalogue. The owner becomes its admin.</p>
+          <form style={row} onSubmit={(e) => { e.preventDefault(); void createWs(); }}>
+            <input placeholder="Workspace name, e.g. Expo" value={ns.name} onChange={(e) => setNs({ ...ns, name: e.target.value })} data-testid="new-showroom-name" />
+            <input placeholder="Owner name" value={ns.ownerName} onChange={(e) => setNs({ ...ns, ownerName: e.target.value })} data-testid="new-owner-name" />
+            <input placeholder="Owner phone" inputMode="numeric" value={ns.phone} onChange={(e) => setNs({ ...ns, phone: e.target.value })} data-testid="new-owner-phone" />
+            <input type="email" placeholder="Owner email (their login)" value={ns.email} onChange={(e) => setNs({ ...ns, email: e.target.value })} data-testid="new-owner-email" autoComplete="off" />
+            <input type="password" placeholder="Password (empty = make one)" value={ns.password} onChange={(e) => setNs({ ...ns, password: e.target.value })} data-testid="new-owner-password" autoComplete="new-password" />
+            <button className="abtn primary" disabled={!ns.name || !ns.ownerName || !ns.email} data-testid="new-showroom">New workspace</button>
+          </form>
+        </div>
+      )}
+      {data.showrooms.map((s) => <ShowroomCard key={s.id} s={s} master={s.id === data.master} isSuper={isSuper} single={data.showrooms.length === 1}
+        configs={data.configs.filter((c) => c.showroomId === s.id)} editing={editing} onEdit={onEdit} run={run} reload={load} current={current} dlg={dlg} notify={notify} />)}
+    </div>{dialogNode}</div>
+  );
+}
+
+/** A showroom logo file -> a WebP (max 800 px wide / 400 px high, transparency kept) stored with the catalogue pictures;
+ *  returns its address on this site (/studio/catalogue/previews/brand/logo-<id>-<time>.webp?v=…). */
+export async function uploadLogo(id: string, f: File): Promise<string> {
+  if (f.size > 8_000_000) throw new Error('That logo file is too large (max 8 MB).');
+  const src = URL.createObjectURL(f);
+  try {
+    const im = new Image(); im.src = src;
+    await im.decode().catch(() => { throw new Error('That file is not a picture we can read.'); });
+    const w0 = im.naturalWidth || 400, h0 = im.naturalHeight || 200, k = Math.min(1, 800 / w0, 400 / h0);
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+    c.getContext('2d')!.drawImage(im, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/webp', 0.9);
+    if (!data.startsWith('data:image/webp')) throw new Error('This browser cannot make WebP images. Please use Chrome or Edge for the admin.');
+    const r = await api.savePreview(`previews/brand/logo-${id}-${Date.now().toString(36)}.webp`, data);
+    return `/studio/catalogue/${r.path}`;
+  } finally { URL.revokeObjectURL(src); }
+}
+
+function ShowroomCard({ s, master, isSuper, single, configs, editing, onEdit, run, reload, current, dlg, notify }: {
+  s: Showroom; master: boolean; isSuper: boolean; single: boolean; configs: CatalogueConfig[]; editing: Editing | null; onEdit(e: Editing): void; run(fn: () => Promise<unknown>, ok: string): Promise<void>;
+  reload(): unknown; current: Dataset | null; dlg: Dialogs; notify(text: string, ok?: boolean): void;
+}) {
+  const [b, setB] = useState({ name: s.name, logoUrl: s.branding.logoUrl ?? '', primary: s.branding.colours?.primary ?? '', accent: s.branding.colours?.accent ?? '' });
+  const link = `${location.origin}/s/${s.id}/`;
+  // the catalogue open in the Dataset tab belongs to this showroom (then "Save config" can save it here)
+  const openHere = current != null && (editing ? editing.showroomId === s.id : isSuper ? master : true);
+  const saveCfg = async () => { if (current) await saveConfigFlow(dlg, s.id, current, notify, reload); };
+  const copyCfg = async () => {
+    const choices = [{ value: 'master', label: 'Master catalogue' }, ...configs.map((c) => ({ value: String(c.id), label: c.name }))];
+    const r = await dlg.ask({ title: 'Copy config', text: 'Make a new config of this workspace from the main catalogue or one of its configs.', choiceLabel: 'Copy from', choices, label: 'Name of the copy', value: '', ok: 'Copy' });
+    if (!r) return;
+    if (configs.some((c) => c.name.toLowerCase() === r.value.toLowerCase()) && !(await dlg.confirm({ title: 'Name taken', text: `A config called “${r.value}” already exists. Make another one with the same name?`, ok: 'Copy anyway' }))) return;
+    await run(() => api.configCreate(s.id, r.value, r.choice === 'master' ? 'master' : Number(r.choice)), `Copied as ${r.value}.`);
+  };
+  const renameCfg = async (c: CatalogueConfig) => {
+    const r = await dlg.ask({ title: `Rename “${c.name}”`, label: 'New name', value: c.name, ok: 'Rename' });
+    if (r && r.value !== c.name) await run(() => api.configRename(c.id, r.value), `Renamed to ${r.value}.`);
+  };
+  const deleteCfg = async (c: CatalogueConfig) => {
+    if (s.activeConfigId === c.id) { await dlg.info({ title: 'This config is active', text: `“${c.name}” is what visitors of ${s.name} see, so it can't be deleted. Make another config active first.` }); return; }
+    if (await dlg.confirm({ title: `Delete “${c.name}”?`, text: 'This config is deleted for good. Visitors are not affected (it is not the active one).', ok: 'Delete', danger: true }))
+      await run(() => api.configDelete(c.id), `${c.name} deleted.`);
+  };
+  const activate = async (id: number | null, name: string) => {
+    if (await dlg.confirm({ title: `Make “${name}” active?`, text: `Visitors of ${s.name} (${link}) will see this catalogue from now on.`, ok: 'Set active' }))
+      await run(() => api.configActivate(s.id, id), `${name} is now what visitors of ${s.name} see.`);
+  };
+  return (
+    <details style={card} data-testid="showroom-card" data-id={s.id} open={single || undefined}>
+      <summary style={{ cursor: 'pointer', listStyle: 'revert' }}><h2 style={{ margin: '0 0 4px', display: 'inline' }}>{s.name}{master ? ' (main)' : ''}</h2>
+        {s.owner?.name && <span className="hint" style={{ marginLeft: 10 }} data-testid="showroom-owner">Owner: {s.owner.name}{s.owner.email ? ` · ${s.owner.email}` : ''}{s.owner.phone ? ` · ${s.owner.phone}` : ''}</span>}</summary>
+      <div style={row}><span className="hint">Visitor link:</span><a href={link} target="_blank" rel="noreferrer" data-testid="showroom-link">{link}</a></div>
+      <h3>Catalogue configs</h3>
+      {master && (
+        <div style={row} data-testid="config-row" data-name="Master catalogue">
+          <strong style={{ minWidth: 220 }}>Master catalogue</strong>
+          {s.activeConfigId == null ? <span className="badge" data-testid="config-active">Active</span>
+            : <button className="abtn" data-testid="config-activate" onClick={() => void activate(null, 'Master catalogue')}>Set active</button>}
+          {isSuper && <button className="abtn" disabled={editing == null || editing.configId == null} onClick={() => onEdit({ showroomId: s.id, showroomName: s.name, configId: null, configName: 'Master catalogue' })} data-testid="config-edit">Edit</button>}
+        </div>
+      )}
+      {configs.map((c) => (
+        <div key={c.id} style={row} data-testid="config-row" data-name={c.name}>
+          <strong style={{ minWidth: 220 }}>{c.name}</strong>
+          {s.activeConfigId === c.id ? <span className="badge" data-testid="config-active">Active</span>
+            : <button className="abtn" data-testid="config-activate" onClick={() => void activate(c.id, c.name)}>Set active</button>}
+          <span className="hint" data-testid="config-saved">Last saved {new Date(c.updatedAt).toLocaleString()}</span>
+          <button className="abtn" disabled={editing?.configId === c.id} data-testid="config-edit" onClick={() => onEdit({ showroomId: s.id, showroomName: s.name, configId: c.id, configName: c.name })}>{editing?.configId === c.id ? 'Editing' : 'Edit'}</button>
+          <button className="abtn" data-testid="config-rename" onClick={() => void renameCfg(c)}>Rename</button>
+          <button className="abtn" data-testid="config-delete" onClick={() => void deleteCfg(c)}>Delete</button>
+        </div>
+      ))}
+      <div style={row}>
+        <button className="abtn primary" disabled={!openHere} data-testid="config-save" onClick={() => void saveCfg()}
+          title={openHere ? 'Save the catalogue open in the Catalogue tab as a config of this workspace' : 'Open one of this workspace\'s configs (Edit) to save it under a name'}>Save config</button>
+        <button className="abtn" data-testid="config-copy" onClick={() => void copyCfg()}>Copy config</button>
+        <span className="hint">{openHere ? `Save config saves what is open in the Catalogue tab${editing ? ` (${editing.configName})` : ''}.` : 'To save: open a config of this workspace first (Edit).'}</span>
+      </div>
+      <ExportBox s={s} master={master} configs={configs} notify={notify} />
+      <h3>Branding (design-kit PDF)</h3>
+      <form style={row} onSubmit={(e) => { e.preventDefault(); void run(() => api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: b.logoUrl, colours: { primary: b.primary, accent: b.accent } } }), 'Branding saved.'); }}>
+        <input value={b.name} onChange={(e) => setB({ ...b, name: e.target.value })} placeholder="Workspace name" aria-label="Workspace name" data-testid="brand-name" />
+        <input value={b.logoUrl} onChange={(e) => setB({ ...b, logoUrl: e.target.value })} placeholder="Logo URL (https://… or /brand/…)" aria-label="Logo URL" style={{ minWidth: 260 }} data-testid="brand-logo" />
+        {/* Showroom logo upload: stored like the catalogue pictures (admin 'preview' action, studio/catalogue/previews/brand/)
+            and saved as branding.logoUrl at once. Used by the design-kit PDF and the saved design image. */}
+        <label className="abtn brand-logo-up" data-testid="brand-logo-upload-label">
+          {b.logoUrl ? <img src={b.logoUrl} alt="" className="brand-logo-thumb" data-testid="brand-logo-thumb" /> : null}Upload showroom logo
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style={{ display: 'none' }} data-testid="brand-logo-upload"
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => {
+              const url = await uploadLogo(s.id, f);
+              setB((x) => ({ ...x, logoUrl: url }));
+              await api.showroomUpdate(s.id, { name: b.name, branding: { logoUrl: url, colours: { primary: b.primary, accent: b.accent } } });
+            }, 'Showroom logo saved.'); }} />
+        </label>
+        <input value={b.primary} onChange={(e) => setB({ ...b, primary: e.target.value })} placeholder="#Primary" aria-label="Primary colour" size={9} data-testid="brand-primary" />
+        <input value={b.accent} onChange={(e) => setB({ ...b, accent: e.target.value })} placeholder="#Accent" aria-label="Accent colour" size={9} data-testid="brand-accent" />
+        <button className="abtn" data-testid="brand-save">Save branding</button>
+      </form>
+    </details>
+  );
+}
+
+/** Save a dataset under a name in a showroom; an existing name asks before it is overwritten. */
+export async function saveConfigFlow(dlg: Dialogs, showroomId: string, dataset: Dataset, notify: (t: string, ok?: boolean) => void, after?: () => unknown): Promise<CatalogueConfig | null> {
+  const r = await dlg.ask({ title: 'Save config', text: 'Save the catalogue open in the Catalogue tab under a name.', label: 'Config name', value: '', ok: 'Save' });
+  if (!r) return null;
+  try {
+    let out;
+    try { out = await api.configSave(showroomId, r.value, dataset); }
+    catch (e) {
+      if ((e as { status?: number }).status !== 409) throw e;
+      if (!(await dlg.confirm({ title: 'Overwrite config?', text: `A config called “${r.value}” already exists. Replace it with what is open now?`, ok: 'Overwrite', danger: true }))) return null;
+      out = await api.configSave(showroomId, r.value, dataset, true);
+    }
+    notify(out.overwritten ? `${r.value} overwritten.` : `Saved as ${r.value}.`, true);
+    await after?.();
+    return out.config;
+  } catch (e) { notify((e as Error).message); return null; }
+}
+
+function ExportBox({ s, master, configs, notify }: { s: Showroom; master: boolean; configs: CatalogueConfig[]; notify(text: string, ok?: boolean): void }) {
+  const choices = [...(master ? [{ id: '', name: 'Master catalogue' }] : []), ...configs.map((c) => ({ id: String(c.id), name: c.name }))];
+  const activeId = s.activeConfigId == null ? '' : String(s.activeConfigId);
+  const [pick, setPick] = useState(activeId);
+  const [prices, setPrices] = useState(false);
+  const [busy, setBusy] = useState('');
+  const go = async (kind: 'pdf' | 'zip') => {
+    setBusy('Loading the catalogue…');
+    try {
+      const res = await fetch(`/api/admin/dataset${pick ? `?config=${pick}` : ''}`, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Could not read the catalogue (${res.status}).`);
+      const dataset = (await res.json()) as Dataset;
+      const m = await import('../kit/catalogue');
+      const input = { dataset, prices, showroom: { name: s.name, logoUrl: s.branding.logoUrl }, configName: choices.find((c) => c.id === pick)?.name,
+        onProgress: (d: number, t: number) => setBusy(`Loading pictures ${d} of ${t}…`) };
+      const out = kind === 'pdf' ? await m.buildCatalogue(input) : await m.buildBoards(input);
+      setBusy('Saving…');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(out.blob); a.download = out.fileName;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      notify('pages' in out ? `Catalogue PDF ready (${out.pages} pages).` : `Board images ready (${out.files.length} PNG).`, true);
+    } catch (e) { notify((e as Error).message); }
+    finally { setBusy(''); }
+  };
+  return (<>
+    <h3>Export catalogue</h3>
+    <div style={row} data-testid="export-box">
+      <select value={pick} onChange={(e) => setPick(e.target.value)} data-testid="export-config" aria-label="Config to export">
+        {choices.map((c) => <option key={c.id} value={c.id}>{c.name}{c.id === activeId ? ' (active)' : ''}</option>)}
+      </select>
+      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={prices} onChange={(e) => setPrices(e.target.checked)} data-testid="export-prices" />Include prices</label>
+      <button className="abtn primary" disabled={!!busy} onClick={() => void go('pdf')} data-testid="export-pdf">Catalogue PDF</button>
+      <button className="abtn" disabled={!!busy} onClick={() => void go('zip')} data-testid="export-zip">Board images (ZIP)</button>
+      {busy && <span className="hint" data-testid="export-busy">{busy}</span>}
+    </div>
+  </>);
+}
