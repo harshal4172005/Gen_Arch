@@ -1,3 +1,4 @@
+import { UI_PREVIEW } from './preview';
 // Designs and versions: kept on this device first, then sent to our server (/api/designs) when there is a connection.
 // The queue (localStorage 'genarch_designs') holds only the newest copy per visitor (lead id) and room. A copy is made ~2 s
 // after the visitor stops changing things, and sent at once, on reconnect, on return to the tab and every minute.
@@ -91,6 +92,7 @@ export async function sendDesigns() {
 
 let timer: number | undefined;
 export function startSync() {
+  if (UI_PREVIEW) return;
   useStore.subscribe((s, prev) => {
     // a new visitor (or none): keep the last changes of the one before, now
     if (prev.lead && prev.lead.id !== s.lead?.id) { window.clearTimeout(timer); snapshot(prev); }

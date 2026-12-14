@@ -29,6 +29,7 @@ import { isClient, isGuest, useAuth } from '../auth';
 import { ensureClientLead, loadClientHistory, ownLead, startGuestLead } from '../clientHome';
 import { historyBusyFor, useHistoryStatus } from '../historyStatus';
 import { SignIn, StaffHome } from './StaffHome';
+import { UI_PREVIEW } from '../preview';
 
 const PATHS: Record<string, string> = {
   back: 'M15 5l-7 7 7 7', exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10', cmp: 'M12 3v18M5 6h4v12H5zM15 6h4v12h-4z',
@@ -74,6 +75,7 @@ export function Flow({ rooms }: { rooms: { id: string; name: string }[] }) {
   const client = isClient(user);
   const lead = useStore((s) => s.lead);
   useEffect(() => { if (client) ensureClientLead(); }, [client, lead]);
+  if (UI_PREVIEW) return <How rooms={rooms} />;
   if (!user) return <SignIn />;
   // GUEST ACCESS: a guest gives their name + mobile first (email = their Google email), then the 2-choice home
   if (isGuest(user) && !ownLead(lead, user)) return <GuestDetails />;

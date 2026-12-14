@@ -12,6 +12,8 @@ npm run dev
 
 The visitor app runs at `http://localhost:5173`; the admin panel is at `/admin`.
 
+To explore the product before setting up accounts, add `VITE_UI_PREVIEW=1` to `web/.env.local` and restart or rebuild. On localhost this opens the sample-room editor directly, with room navigation and photo upload. Preview mode does not sign in a user, grant API access, upload photos to the backend or sync leads. Other hostnames still require authentication.
+
 ## Build
 
 ```sh

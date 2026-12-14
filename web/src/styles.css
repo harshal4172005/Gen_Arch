@@ -1,3 +1,8 @@
+.preview-nav{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface);font-size:12px}
+.preview-nav>span{display:block;color:var(--gold);font-weight:600;margin-bottom:6px}
+.preview-nav>div{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.preview-nav button{flex:none;padding:7px 11px;border:1px solid var(--line);border-radius:16px;white-space:nowrap}
+.preview-nav button[aria-pressed="true"]{background:var(--gold);color:#141416;border-color:var(--gold)}
 /* GenArch visitor app. Everything above the line "our app only" is copied as it is from
    genarch-mobile-prototype.html (tokens, classes, animations). System font only. */
 :root{--bg:#F5F1EA;--surface:#FFFDF9;--surface2:#F1ECE3;--serif:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--gold:#B08D57;--ink:#1C1C1E;--muted:#6B665E;--line:#E6DFD3;--red:#E84933;--red2:#D63A24;--green:#3B7A1E;--dim:rgba(20,18,16,.5);--shadow:0 6px 24px rgba(0,0,0,.10);

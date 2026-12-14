@@ -1,3 +1,4 @@
+import { UI_PREVIEW } from './preview';
 // Step 1 details and lead saving. A lead is kept on this device and sent to our server (/api/lead), which passes it
 // to the team's store. If there is no connection it waits here and is sent later. Visitors never see the list.
 import { describe, type StudioData } from './data';
@@ -54,6 +55,7 @@ export function keepLead(l: Lead) {
 
 let sending = false, again = false;
 export async function sendPending() {
+  if (UI_PREVIEW) return;
   if (sending) { again = true; return; }
   sending = true;
   try {

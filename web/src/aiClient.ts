@@ -1,3 +1,4 @@
+import { UI_PREVIEW } from './preview';
 // AI generation from the studio: the server side is api/rooms.ts, api/generate.ts, api/history.ts.
 // The studio keeps its own choices (object id + catalogue slugs); the server maps them to the room it saved for this visitor.
 import { photoToCanvas } from './custom';
@@ -57,6 +58,7 @@ export const providers = () => call<{ providers: Provider[] }>('/api/generate/pr
  *  Without it the studio skips uploads and history and Generate preview makes the instant preview: no failed requests. */
 let ready: { at: number; p: Promise<boolean> } | null = null;
 export function backendReady(): Promise<boolean> {
+  if (UI_PREVIEW) return Promise.resolve(false);
   if (!navigator.onLine) return Promise.resolve(false);
   if (ready && (Date.now() - ready.at < 30_000 || ready.p === okForever)) return ready.p;
   const p = call<{ providers?: Provider[]; ready?: boolean; on?: boolean }>('/api/generate/providers').then((r) => {

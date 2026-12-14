@@ -19,6 +19,7 @@ import { firstName, useStore, type Screen } from './store';
 import { Logo } from './components/Logo';
 import { isClient, signedIn, useAuth } from './auth';
 import { SignIn } from './components/StaffHome';
+import { UI_PREVIEW } from './preview';
 
 export const BRAND = 'GenArch';
 
@@ -57,6 +58,7 @@ export function App() {
         const design = await decodeDesign(url, r, d);
         init(d, r, design.roomId, design.choices);
         await restoreSession(url.searchParams.get('s') === '1');   // a reload (same tab = same visitor) brings back their versions and rooms; a shared design page does not
+        if (UI_PREVIEW && !design.roomId && useStore.getState().screen !== 'room' && r[0]) useStore.getState().start(r[0].id);
         // a link from Finish (s=1) opens the design page first; n = the first name only
         if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: firstName((url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20)) });
       })
@@ -112,7 +114,7 @@ export function App() {
   // Only a shared design link (screen 'shared') stays open. The old admin-password / phone staff mode does not count.
   // (a shared link, …&s=1, is still being opened while the data loads: no sign-in flash before its page)
   const sharedLink = new URLSearchParams(location.search).get('s') === '1';
-  if (!staffUser && screen !== 'shared' && !(sharedLink && !data)) return <Shell screen="details"><SignIn /></Shell>;
+  if (!UI_PREVIEW && !staffUser && screen !== 'shared' && !(sharedLink && !data)) return <Shell screen="details"><SignIn /></Shell>;
   if (error) return (
     <Shell screen={screen}>
       <div className="scr pad fatal" role="alert" data-testid="load-failed" style={{ justifyContent: 'center', textAlign: 'center' }}>
@@ -164,7 +166,18 @@ function Shell({ screen, children, testid, panel }: { screen: Screen; children: 
     const t = window.setTimeout(() => setAnim(''), 400);
     return () => window.clearTimeout(t);
   }, [screen]);
-  return <div id="app" className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{children}</div>;
+  return <div id="app" className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{UI_PREVIEW && <PreviewNav />}{children}</div>;
+}
+
+function PreviewNav() {
+  const rooms = useStore((s) => s.rooms);
+  const roomId = useStore((s) => s.roomId);
+  const screen = useStore((s) => s.screen);
+  return <nav className="preview-nav" aria-label="Product preview" data-testid="preview-nav">
+    <span>GenArch preview</span>
+    <div>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}
+    <button onClick={() => useStore.getState().go('how')}>Upload photo</button></div>
+  </nav>;
 }
 
 /** "Loading…", with a kind word when the connection is slow and a file is being tried again. */
