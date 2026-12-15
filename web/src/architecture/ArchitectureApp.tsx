@@ -1059,8 +1059,8 @@ function Workspace() {
               Concept reconstruction. Verify dimensions before construction.
             </p>
           </div>
-          <a className="a-old-studio" href="/living">
-            Open photo interior studio <Icon name="chevron" size={14} />
+          <a className="a-old-studio" href="/redesign">
+            Open photo room studio <Icon name="chevron" size={14} />
           </a>
         </aside>
         <main className="a-stage">
