@@ -2,6 +2,8 @@
 
 GenArch combines a photo room studio with an editable architectural workspace. The photo workflow is the default entry at `/` and `/redesign`; floor plans and 3D remain at `/architecture`.
 
+Test the hosted app: **https://genarch.140.245.195.222.sslip.io/redesign**. The HTTPS address supports phone camera access after permission is granted.
+
 ## Run locally
 
 ```sh

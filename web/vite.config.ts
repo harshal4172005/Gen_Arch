@@ -98,8 +98,14 @@ function offlineWorker(): Plugin {
   };
 }
 
+function siteMeta(site?: string): Plugin {
+  const parsed = new URL(site || 'https://genarch.140.245.195.222.sslip.io');
+  if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error('VITE_SITE_URL must use HTTPS or HTTP');
+  return { name: 'genarch-site-meta', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%VITE_SITE_URL%', parsed.origin) } };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
+  plugins: [react(), siteMeta(loadEnv(mode, process.cwd(), '').VITE_SITE_URL), devApi(loadEnv(mode, process.cwd(), '')), offlineWorker()],
   base: '/',
   // the AI endpoints run in the production server (node dist-server/server.mjs, port 4010); dev passes them through
   server: { port: 5173, proxy: Object.fromEntries(['/api/rooms', '/api/generate', '/api/history', '/api/compare'].map((p) => [p, { target: 'http://127.0.0.1:4010', changeOrigin: false }])) },   // keep Host: the API refuses a request whose Origin does not match it

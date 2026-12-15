@@ -27,18 +27,18 @@ await writeFile(
     ...Array.from({ length: 30 }, () => frame),
   ]),
 );
-const server = spawn(
-  process.execPath,
-  [path.join(root, "deploy/static-server.mjs")],
-  {
-    env: {
-      ...process.env,
-      DIST_DIR: path.join(root, "web", "dist"),
-      PORT: "4398",
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  },
-);
+const publicBase = process.env.GENARCH_TEST_BASE;
+const base = publicBase || "http://127.0.0.1:4398";
+const server = publicBase
+  ? null
+  : spawn(process.execPath, [path.join(root, "deploy/static-server.mjs")], {
+      env: {
+        ...process.env,
+        DIST_DIR: path.join(root, "web", "dist"),
+        PORT: "4398",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
 let browser;
 const errors = [];
 let assertions = 0;
@@ -49,14 +49,15 @@ const check = (value, message) => {
 const wait = async (locator) =>
   locator.waitFor({ state: "visible", timeout: 12000 });
 try {
-  await new Promise((resolve, reject) => {
-    server.stdout.once("data", resolve);
-    server.once("error", reject);
-    setTimeout(
-      () => reject(Error("Test server startup timed out")),
-      8000,
-    ).unref();
-  });
+  if (server)
+    await new Promise((resolve, reject) => {
+      server.stdout.once("data", resolve);
+      server.once("error", reject);
+      setTimeout(
+        () => reject(Error("Test server startup timed out")),
+        8000,
+      ).unref();
+    });
   browser = await chromium.launch({
     channel: "chrome",
     headless: true,
@@ -78,7 +79,14 @@ try {
   page.on("request", (r) => {
     if (r.method() !== "GET") mutations.push(r.url());
   });
-  await page.goto("http://127.0.0.1:4398/redesign");
+  await page.goto(base + "/redesign");
+  const shareImage = await page
+    .locator('meta[property="og:image"]')
+    .getAttribute("content");
+  check(
+    /^https?:\/\//.test(shareImage) && !shareImage.includes("%"),
+    "Share preview has a real absolute image URL",
+  );
   await wait(page.getByRole("button", { name: "Open guided camera" }));
   await page.getByRole("button", { name: /Or explore a sample room/ }).click();
   await wait(page.getByAltText(/^Original room reference/));
@@ -259,7 +267,7 @@ try {
     });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto("http://127.0.0.1:4398/");
+    await p.goto(base + "/");
     await wait(
       p.getByRole("button", { name: "Open guided camera", exact: true }),
     );
@@ -326,5 +334,5 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  server.kill();
+  server?.kill();
 }

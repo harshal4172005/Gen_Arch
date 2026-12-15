@@ -10,7 +10,7 @@ for f in "$ENTRY" /etc/systemd/system/genarch-renew.service /etc/systemd/system/
 done
 sudo nginx -t
 # Record the other site configurations without copying or modifying their contents.
-find /etc/nginx/sites-enabled -maxdepth 1 ! -name genarch -type l -exec sha256sum {} + | sort > "$ROOT/logs/other-sites-before.sha256"
+sudo find /etc/nginx/sites-enabled -maxdepth 1 ! -name genarch \( -type f -o -type l \) -exec sha256sum {} + | sort > "$ROOT/logs/other-sites-before.sha256"
 cp "$ROOT/deploy/nginx-http.conf" "$ROOT/deploy/nginx-active.conf"
 if [[ ! -L "$ENTRY" ]]; then sudo ln -s "$ROOT/deploy/nginx-active.conf" "$ENTRY"; fi
 if ! sudo nginx -t; then sudo unlink "$ENTRY"; exit 1; fi
@@ -22,6 +22,6 @@ sudo nginx -s reload
 for unit in genarch-renew.service genarch-renew.timer; do if [[ ! -L "/etc/systemd/system/$unit" ]]; then sudo ln -s "$ROOT/deploy/$unit" "/etc/systemd/system/$unit"; fi; done
 sudo systemctl daemon-reload
 sudo systemctl enable --now genarch-renew.timer
-find /etc/nginx/sites-enabled -maxdepth 1 ! -name genarch -type l -exec sha256sum {} + | sort > "$ROOT/logs/other-sites-after.sha256"
+sudo find /etc/nginx/sites-enabled -maxdepth 1 ! -name genarch \( -type f -o -type l \) -exec sha256sum {} + | sort > "$ROOT/logs/other-sites-after.sha256"
 diff "$ROOT/logs/other-sites-before.sha256" "$ROOT/logs/other-sites-after.sha256"
 echo 'GenArch HTTPS activated. Other site configuration hashes are unchanged.'
