@@ -1,8 +1,8 @@
 # GenArch
 
-GenArch is an AI interior design studio built with React, TypeScript and Vite, with a Node.js backend and PostgreSQL catalogue.
+GenArch is a local-first architectural workspace with a real, editable 3D model. The default project reconstructs the supplied residential plan into 21 spaces, 48 procedural furniture objects, and shared walls with door/window openings.
 
-## Run locally
+## Start
 
 ```sh
 cd web
@@ -10,38 +10,42 @@ npm ci
 npm run dev
 ```
 
-The visitor app runs at `http://localhost:5173`; the admin panel is at `/admin`.
+Open the Vite URL (normally http://localhost:5173/). The architecture workspace is at `/` and `/architecture`. No account, API key, database or paid service is needed for it. The previous photo interior studio remains at `/living`; its cloud and AI functions need your own configuration.
 
-To explore the product before setting up accounts, add `VITE_UI_PREVIEW=1` to `web/.env.local` and restart or rebuild. On localhost this opens the sample-room editor directly, with room navigation and photo upload. Preview mode does not sign in a user, grant API access, upload photos to the backend or sync leads. Other hostnames still require authentication.
+## Use the product
 
-## Build
+- Orbit and zoom the 3D model; select a space or furniture item. Switch between cutaway, full walls, walkthrough and editable 2D plan.
+- Change floor finishes, room names, wall dimensions and design presets. Add, move, resize, rotate or duplicate furniture; undo/redo changes.
+- Compare the source image, calibrate a known distance, trace new rooms, edit their corners and place door/window openings. New PNG/JPEG/WebP plans use this guided manual workflow.
+- Save multiple projects on this device. Export/import project JSON as a backup, export a vector SVG plan, GLB model, PNG view or CSV room schedule.
+
+Projects are saved in this browser's IndexedDB. Clearing site data removes them; export JSON backups. Private browsing may not retain storage. Walkthrough uses WASD/arrows after focusing the 3D canvas; dragging changes the view. Mobile devices can use 2D editing if WebGL is unavailable.
+
+## Build and serve
 
 ```sh
 cd web
 npm run build
 npm run build:server
+node dist-server/server.mjs
 ```
 
-AI generation, Google sign-in, persistence and image storage require your own environment settings. Keep credentials in `web/.env`; environment files are excluded from Git. Set `VITE_SITE_URL` to your GenArch deployment URL when publishing.
-
-Copy `web/.env.example` to `web/.env` and fill it with your own settings. There are no built-in Google client IDs or super-admin accounts. Set `GOOGLE_CLIENT_ID` and `VITE_GOOGLE_CLIENT_ID` to your own OAuth client ID, `SUPER_ADMINS` to your owner emails, and `STAFF_SESSION_SECRET` to a new random secret. Until configured, Google sign-in stays disabled and its SDK is not loaded.
-
-## Project structure
-
-- `web/`: visitor app, admin panel, API and server.
-- `studio/`: catalogue, room data and source assets.
-- `tests/`: existing automated checks.
-- `tools/`: catalogue utilities and deployment scripts.
-- `brand/`: brand assets.
-
-The UI, app icons, design exports and share text use GenArch branding. Migration `web/db/migrations/021_brand_genarch.sql` renames an existing master workspace without changing its ID.
-
-## Deployment and inherited setup
-
-Deployment is manual until GenArch has its own server and secrets. The inherited deployment workflow and utilities still describe the original infrastructure; configure these before using them. Configure your own contact details before launch.
-
-Additional technical notes are in [docs/PROJECT-NOTES.md](docs/PROJECT-NOTES.md). Example domains in these notes must be replaced with your own deployment settings. See [CREDITS.md](CREDITS.md) for bundled asset and dependency licences.
+The bundled server listens at http://127.0.0.1:4010. For the architecture workspace alone, the Vite `dist` output can also be hosted statically with an SPA fallback. HTTPS is required for offline support outside localhost. Reload after a new service-worker version has installed to use the latest release.
 
 ## Validation
 
-`npm run build` passed after the GenArch rebrand. The inherited catalogue round-trip test currently fails on preview-field normalization; see the existing tests before changing catalogue persistence.
+```sh
+cd web
+npm run test:architecture
+npm run test:credentials
+npm run build
+npm audit
+```
+
+Architecture checks cover geometry, shared walls, scale, self-intersections, overlaps, project validation, sample containment, import isolation and escaped vector exports. The inherited catalogue round-trip test has a separate known preview-field normalization failure.
+
+## Scope and deployment
+
+This release is a working concept-design product foundation. The supplied drawing was reconstructed manually using its labelled dimensions; arbitrary images are not automatically recognized by AI. Dimensions, circulation, furnishings and allowances need professional review. It is not a structural, building-code, BIM or permit drawing system. Floor rates are illustrative INR assumptions, not quotations.
+
+There are no inherited sign-in IDs or built-in owner credentials. Cloud authentication, payments, collaboration and AI services remain unconfigured. Use only your own secrets in ignored environment files; never put server keys in Vite client variables. See [architecture notes](docs/ARCHITECTURE-STUDIO.md), [project notes](docs/PROJECT-NOTES.md), and [credits](CREDITS.md). Configure inherited deployment tooling for your own infrastructure before using it.

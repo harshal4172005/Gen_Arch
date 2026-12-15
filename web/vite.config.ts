@@ -71,7 +71,7 @@ function offlineWorker(): Plugin {
     apply: 'build',
     writeBundle(opts, bundle) {
       const dir = opts.dir!;
-      const files = new Set<string>(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/genarch-logo.svg']);
+      const files = new Set<string>(['/', '/favicon.svg', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/genarch-logo.svg', '/plans/reference-floorplan.png']);
       const seen = new Set<string>();
       const walk = (name: string) => {
         if (seen.has(name)) return;

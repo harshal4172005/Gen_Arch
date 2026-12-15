@@ -1,24 +1,27 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App';
-import { ScoreSheet } from './components/StaffHome';
-import { UpdateBar } from './components/UpdateBar';
-import { startGlassWatch } from './glass';
-import { startOffline } from './offline';
-import { useStore } from './store';
-import { startSync } from './sync';
-import './styles.css';
-
-// test hook: lets the automated checks drive the store and read render timings
-((window as any).__genarch ??= {}).store = useStore;
-
-startGlassWatch();
-startOffline();
-startSync();
-createRoot(document.getElementById('root')!).render(
+import { lazy, StrictMode, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+const architecture =
+  location.pathname === "/" || location.pathname.startsWith("/architecture");
+const Root = lazy(() =>
+  architecture
+    ? import("./architecture/ArchitectureApp")
+    : import("./LegacyApp"),
+);
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
-    <ScoreSheet />
-    <UpdateBar />
+    <Suspense
+      fallback={
+        <div style={{ padding: 40, fontFamily: "system-ui", color: "#68755f" }}>
+          Opening GenArch…
+        </div>
+      }
+    >
+      <Root />
+    </Suspense>
   </StrictMode>,
 );
+if (architecture && "serviceWorker" in navigator)
+  void navigator.serviceWorker
+    .register("/sw.js")
+    .then((r) => r.update())
+    .catch(() => {});
