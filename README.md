@@ -1,8 +1,8 @@
 # GenArch
 
-GenArch is a local-first architectural workspace with a real, editable 3D model. The default project reconstructs the supplied residential plan into 21 spaces, 48 procedural furniture objects, and shared walls with door/window openings.
+GenArch combines a photo room studio with an editable architectural workspace. The photo workflow is the default entry at `/` and `/redesign`; floor plans and 3D remain at `/architecture`.
 
-## Start
+## Run locally
 
 ```sh
 cd web
@@ -10,42 +10,43 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL (normally http://localhost:5173/). The architecture workspace is at `/` and `/architecture`. No account, API key, database or paid service is needed for it. The previous photo interior studio remains at `/living`; its cloud and AI functions need your own configuration.
+Open the Vite URL, normally http://localhost:5173/. No account, database or paid API key is required for these local workflows.
 
-## Use the product
+## Photo room studio
 
-- Orbit and zoom the 3D model; select a space or furniture item. Switch between cutaway, full walls, walkthrough and editable 2D plan.
-- Change floor finishes, room names, wall dimensions and design presets. Add, move, resize, rotate or duplicate furniture; undo/redo changes.
-- Compare the source image, calibrate a known distance, trace new rooms, edit their corners and place door/window openings. New PNG/JPEG/WebP plans use this guided manual workflow.
-- Save multiple projects on this device. Export/import project JSON as a backup, export a vector SVG plan, GLB model, PNG view or CSV room schedule.
+- Upload JPG, PNG or WebP photos, or use guided camera capture with manual and automatic modes.
+- Plain-language prompts suggest a doorway view, another corner and a focus area. Capture checks brightness, image detail, movement and changed viewpoints; it does not identify objects or prove complete coverage.
+- Choose a main image, mark areas, set a room/style brief and describe changes in chat.
+- Save complete design requests with the exact photos, marked regions and settings. Export portable project JSON or provider-ready request JSON.
+- Projects and photos are stored locally in IndexedDB, with multiple projects, import and autosave. Clearing site data removes them; export backups.
+- Dedicated layouts serve phones, portrait/landscape tablets and desktop. Guided capture stops the camera when closed, when reviewing shots or when the tab is hidden.
 
-Projects are saved in this browser's IndexedDB. Clearing site data removes them; export JSON backups. Private browsing may not retain storage. Walkthrough uses WASD/arrows after focusing the 3D canvas; dragging changes the view. Mobile devices can use 2D editing if WebGL is unavailable.
+**AI image generation is not connected.** The brief assistant is a deterministic preparation workflow. It never claims to produce a redesigned image. Your own image-editing provider will be connected through a server endpoint later; no API-key field or credential storage is exposed in the frontend. No room photos or prompts are uploaded by this release.
 
-## Build and serve
+Mobile camera access requires HTTPS, camera permission and a supported browser. If the camera is unavailable or blocked, uploads remain available. Browser tests use synthetic video, not a physical phone camera.
 
-```sh
-cd web
-npm run build
-npm run build:server
-node dist-server/server.mjs
-```
+## Floor plans and 3D
 
-The bundled server listens at http://127.0.0.1:4010. For the architecture workspace alone, the Vite `dist` output can also be hosted statically with an SPA fallback. HTTPS is required for offline support outside localhost. Reload after a new service-worker version has installed to use the latest release.
+The supplied residential drawing is reconstructed into 21 concept spaces, 48 procedural furniture objects and shared walls with openings. Edit materials, furniture, room corners, scale and openings; inspect cutaway/full-wall/walkthrough views and export JSON, SVG, GLB, PNG and room schedules. New drawings require calibrated tracing. Automatic floor-plan recognition and construction/BIM certification are not implemented. See [architecture notes](docs/ARCHITECTURE-STUDIO.md).
 
-## Validation
+## Build and verify
 
 ```sh
 cd web
+npm run test:redesign
 npm run test:architecture
 npm run test:credentials
+npm run test:server
 npm run build
-npm audit
+npm run test:browser
 ```
 
-Architecture checks cover geometry, shared walls, scale, self-intersections, overlaps, project validation, sample containment, import isolation and escaped vector exports. The inherited catalogue round-trip test has a separate known preview-field normalization failure.
+Browser acceptance tests require Google Chrome and exercise desktop, phone and tablet layouts, annotations, chat requests, persistence, import/export and synthetic camera capture. They verify that photos/prompts are not sent to a server. The inherited catalogue round-trip test has a separate known preview-field normalization failure.
 
-## Scope and deployment
+## Hosting and delivery
 
-This release is a working concept-design product foundation. The supplied drawing was reconstructed manually using its labelled dimensions; arbitrary images are not automatically recognized by AI. Dimensions, circulation, furnishings and allowances need professional review. It is not a structural, building-code, BIM or permit drawing system. Floor rates are illustrative INR assumptions, not quotations.
+The isolated Oracle deployment lives at `/home/ubuntu/genarch`. A static Node server exposes only built assets; inherited admin/API endpoints are disabled. Container restart policies and an automated CI-gated publisher keep the workspace available independently of a local terminal. Source and release configuration stay within the GenArch directory. Dedicated Nginx routing and certificate-renewal links need the owner's scoped permission because they are shared-system entries.
 
-There are no inherited sign-in IDs or built-in owner credentials. Cloud authentication, payments, collaboration and AI services remain unconfigured. Use only your own secrets in ignored environment files; never put server keys in Vite client variables. See [architecture notes](docs/ARCHITECTURE-STUDIO.md), [project notes](docs/PROJECT-NOTES.md), and [credits](CREDITS.md). Configure inherited deployment tooling for your own infrastructure before using it.
+Pushes to GitHub `main` run `GenArch checks`. The server polls successful runs and builds/publishes a release atomically; a failed build keeps the current release. See [deployment operations](docs/GENARCH-DEPLOYMENT.md). The inherited manual `Deploy to VPS` workflow is unrelated; do not use it for this deployment.
+
+The previous photo interior studio remains at `/living` in local development. Its cloud/AI/backend services are not enabled on the new static deployment. Configure only your own credentials for future services. See [credits](CREDITS.md) and [brand assets](brand/README.md).

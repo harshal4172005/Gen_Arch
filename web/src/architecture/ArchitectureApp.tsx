@@ -901,13 +901,7 @@ function Workspace() {
     <div className="arch-shell" data-testid="architecture-app">
       <header className="a-header">
         <a href="/" className="a-brand" aria-label="GenArch architecture home">
-          <svg width="30" height="34" viewBox="0 0 30 34" fill="none">
-            <path
-              d="M3 32V15a12 12 0 0 1 24 0v17M10 32V16a5 5 0 0 1 10 0v16"
-              stroke="currentColor"
-              strokeWidth="3"
-            />
-          </svg>
+          <img src="/brand/genarch-logo.svg" width="35" height="36" alt="" aria-hidden="true" />
           <b>
             GenArch<span>ARCHITECTURE STUDIO</span>
           </b>

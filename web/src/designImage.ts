@@ -79,7 +79,7 @@ export async function makeDesignImage(photo: CanvasImageSource & { width: number
     const u = URL.createObjectURL(new Blob([o.logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, `fill="${INK}"`)], { type: 'image/svg+xml' }));   // one-colour light logo on dark
     logo = await img(u); URL.revokeObjectURL(u);
   }
-  const logoH = Math.round(fs * 2.6), logoW = logo ? Math.min(Math.round(pw * 0.28), Math.round(logoH * (logo.naturalWidth / logo.naturalHeight || 0.69))) : 0;
+  const logoH = Math.round(fs * 2.6), logoW = logo ? Math.min(Math.round(pw * 0.28), Math.round(logoH * (logo.naturalWidth / logo.naturalHeight || (66 / 68)))) : 0;
   const textRows = 1 + shown.length + (more ? 1 : 0);
   const barH = Math.max(pad * 2 + textRows * lh + (shown.length ? Math.round(lh * 0.25) : 0), pad * 2 + logoH);
   const c = document.createElement('canvas');
@@ -183,7 +183,7 @@ export async function makeDesignImage(photo: CanvasImageSource & { width: number
   const owner = brand.logoUrl ? await safeImg(brand.logoUrl) : null;
   const u = URL.createObjectURL(new Blob([o.logoSvg.replace(/fill="#[0-9A-Fa-f]{6}"/g, `fill="${INK}"`)], { type: 'image/svg+xml' }));
   const eye = await img(u); URL.revokeObjectURL(u);
-  const eyeH = Math.round(fs * 1.9), eyeW = eye ? Math.round(eyeH * (eye.naturalWidth / eye.naturalHeight || 0.69)) : 0;
+  const eyeH = Math.round(fs * 1.9), eyeW = eye ? Math.round(eyeH * (eye.naturalWidth / eye.naturalHeight || (66 / 68))) : 0;
   const ownH = Math.round(fs * 2.4), ownPad = Math.round(fs * 0.35);
   const ownW = owner ? Math.min(Math.round(pw * 0.3), Math.round(ownH * (owner.naturalWidth / owner.naturalHeight || 1))) : 0;
   const footH = Math.max(eyeH, owner ? ownH + ownPad * 2 : 0);

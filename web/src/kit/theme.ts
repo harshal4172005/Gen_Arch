@@ -212,9 +212,9 @@ export function drawRule(p: KitPage, x: number, y: number, color = p.theme.accen
 export async function drawBrand(p: KitPage, x: number, y: number, o: { onPanel?: boolean; h?: number; second?: string } = {}) {
   const T = p.theme, h = o.h ?? 56;
   const logo = await kitLogo(o.onPanel ? T.logo : 'full');
-  if (logo) p.img(logo, x, y, Math.round(h * 0.69), h, 'contain');
+  if (logo) p.img(logo, x, y, Math.round(h * (66 / 68)), h, 'contain');
   const ink = o.onPanel ? T.panelInk : T.ink;
-  p.t(BRAND, x + Math.round(h * 0.69) + 16, y + h * 0.72, { size: Math.round(h * 0.52), w: 600, color: ink, ls: 0.5 });
+  p.t(BRAND, x + Math.round(h * (66 / 68)) + 16, y + h * 0.72, { size: Math.round(h * 0.52), w: 600, color: ink, ls: 0.5 });
   if (o.second) p.t(o.second, x, y + h + 34, { size: TYPE.caption, ls: TRACK.caption, upper: true, color: o.onPanel ? T.panelMuted : T.muted, maxW: 600 });
   return y + h + (o.second ? 40 : 0);
 }

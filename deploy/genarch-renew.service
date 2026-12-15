@@ -1,0 +1,9 @@
+[Unit]
+Description=Renew GenArch HTTPS certificate only
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/certbot renew --cert-name genarch --config-dir /home/ubuntu/genarch/tls/config --work-dir /home/ubuntu/genarch/tls/work --logs-dir /home/ubuntu/genarch/logs/letsencrypt --quiet --deploy-hook "/usr/sbin/nginx -t && /usr/sbin/nginx -s reload"
+StandardOutput=append:/home/ubuntu/genarch/logs/cert-renew.log
+StandardError=append:/home/ubuntu/genarch/logs/cert-renew-error.log

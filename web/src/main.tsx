@@ -1,11 +1,14 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-const architecture =
-  location.pathname === "/" || location.pathname.startsWith("/architecture");
+const photoStudio =
+  location.pathname === "/" || location.pathname.startsWith("/redesign");
+const architecture = location.pathname.startsWith("/architecture");
 const Root = lazy(() =>
-  architecture
-    ? import("./architecture/ArchitectureApp")
-    : import("./LegacyApp"),
+  photoStudio
+    ? import("./redesign/RedesignApp")
+    : architecture
+      ? import("./architecture/ArchitectureApp")
+      : import("./LegacyApp"),
 );
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -20,7 +23,7 @@ createRoot(document.getElementById("root")!).render(
     </Suspense>
   </StrictMode>,
 );
-if (architecture && "serviceWorker" in navigator)
+if ((architecture || photoStudio) && "serviceWorker" in navigator)
   void navigator.serviceWorker
     .register("/sw.js")
     .then((r) => r.update())

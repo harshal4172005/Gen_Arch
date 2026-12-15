@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily GenArch certificate renewal check
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=4h
+Persistent=true
+Unit=genarch-renew.service
+
+[Install]
+WantedBy=timers.target
