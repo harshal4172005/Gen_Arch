@@ -30,3 +30,4 @@ jobs:
       - run: node tests/editor-browser.mjs
       - run: node tests/backend.mjs
       - run: node tests/backend-browser.mjs
+      - run: node tests/lab-cache-browser.mjs

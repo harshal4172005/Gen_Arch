@@ -94,6 +94,9 @@ try {
       .status === 200,
   );
   check((await fetch(base + "/api/lab/session")).status === 401);
+  const locked=await fetch(base+'/lab/lock',{method:'POST',redirect:'manual',headers:{Origin:base,Cookie:labCookie}});
+  check(locked.status===303);
+  check((await fetch(base+'/api/lab/session',{headers:{Cookie:labCookie}})).status===401);
   const payload = {
     image: "data:image/jpeg;base64," + image.toString("base64"),
     prompt: "A calm room with warm lighting",
@@ -120,7 +123,7 @@ try {
     if (result.job.status === "done") break;
     await new Promise((r) => setTimeout(r, 50));
   }
-  check(result.job.status === "done");
+  assert.equal(result.job.status,'done',JSON.stringify(result.job));checks++;
   check(calls === 1);
   check(
     (

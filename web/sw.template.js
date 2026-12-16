@@ -32,6 +32,14 @@ self.addEventListener('activate', (e) => {
     const apps = (await caches.keys()).filter((k) => k.startsWith('genarch-app-') && k !== APP);
     await Promise.all(apps.map((k) => caches.delete(k)));
     await self.clients.claim();
+    // One-time security migration: replace old tabs which still expose the lab navigation.
+    if (!(await caches.has('genarch-lab-lock-v2'))) {
+      await caches.open('genarch-lab-lock-v2');
+      if(apps.length)for(const client of await self.clients.matchAll({type:'window'})){
+        const url=new URL(client.url);
+        client.navigate(/^\/(development|architecture|redesign)(\/|$)/.test(url.pathname)?'/lab/login':client.url).catch(()=>{});
+      }
+    }
     // first version with the staff sign-in gate: a device that had an older app open shows the cached old app first,
     // which skips sign-in. Reload its open pages once into this version (later updates do not force a reload).
     // DISABLED: sw-gate-only-reload — only the gate reloaded open pages:
@@ -81,7 +89,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
     if (/^\/(development|architecture|redesign|lab)(\/|$)/.test(u.pathname)) return;
-    if (page(u.pathname)) e.respondWith(caches.open(APP).then((c) => c.match('/', { ignoreVary: true })).then((r) => r || fetch(e.request)));
+    if (page(u.pathname)) e.respondWith(fetch(e.request).catch(()=>caches.open(APP).then(c=>c.match('/',{ignoreVary:true}))));
     return;
   }
   if (u.pathname.startsWith('/studio/')) return e.respondWith(data(e.request, e));

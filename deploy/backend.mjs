@@ -28,6 +28,7 @@ export async function createBackend({
   const data = path.join(root, "data", "generation");
   await mkdir(data, { recursive: true, mode: 0o700 });
   const ephemeral = randomBytes(32).toString("hex");
+  const labSessions=new Map();
   let busy = false;
   const hits = new Map();
   const config = async () => {
@@ -106,6 +107,7 @@ export async function createBackend({
     id: job.id,
     status: job.status,
     error: job.error || null,
+    errorCode:job.errorCode||null,
     createdAt: job.createdAt,
     resultUrl:
       job.status === "done" ? `/api/room-designs/${job.id}/image` : null,
@@ -113,7 +115,10 @@ export async function createBackend({
   const put = async (job) => {
     const dest = path.join(data, job.id + ".json");
     await writeFile(dest + ".tmp", JSON.stringify(job), { mode: 0o600 });
-    await rename(dest + ".tmp", dest);
+    for(let attempt=0;;attempt++){
+      try{await rename(dest+'.tmp',dest);break;}
+      catch(error){if(attempt>=5||!['EPERM','EACCES','EBUSY'].includes(error.code))throw error;await new Promise(r=>setTimeout(r,30*(attempt+1)));}
+    }
   };
   const load = async (id) => {
     if (!/^[a-f0-9-]{36}$/.test(id)) return null;
@@ -211,8 +216,9 @@ export async function createBackend({
       });
       job.status = "done";
       await put(job);
-    } catch {
+    } catch (error) {
       job.status = "failed";
+      job.errorCode=['EPERM','EACCES','EBUSY','ENOSPC','ENOENT'].includes(error?.code)?'storage_unavailable':'generation_failed';
       job.error =
         "The image service could not complete this request. Check provider billing/model access, then try a new request. No automatic paid retry was made.";
       await put(job);
@@ -224,11 +230,18 @@ export async function createBackend({
     if(labPath(name)||name.startsWith('/lab/'))res.setHeader('X-Robots-Tag','noindex, nofollow');
     const cfg = await config(),
       secret = cfg.sessionSecret || ephemeral,
-      lab = valid(cookie(req, "genarch_lab"), "lab", secret);
+      candidate = valid(cookie(req, "genarch_lab"), "lab-v2", secret),
+      lab = candidate && labSessions.get(candidate)?.until>Date.now() && labSessions.get(candidate)?.hash===cfg.labPasswordHash ? candidate : null;
     const method = req.method || "GET";
     if (name === "/api/lab/session") {
       json(res, lab ? 200 : 401, { authorized: Boolean(lab) });
       return true;
+    }
+    if(name==='/lab/lock'&&method==='POST'){
+      if(req.headers.origin!==cfg.siteUrl){json(res,403,{error:'Not allowed.'});return true;}
+      if(lab)labSessions.delete(lab);
+      res.setHeader('Set-Cookie',`genarch_lab=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure?'; Secure':''}`);
+      res.writeHead(303,{Location:'/', 'Cache-Control':'no-store'});res.end();return true;
     }
     if (name === "/lab/unlock" && method === "POST") {
       if (req.headers.origin && req.headers.origin !== cfg.siteUrl) {
@@ -254,7 +267,10 @@ export async function createBackend({
         res.end();
         return true;
       }
-      issue(res, "genarch_lab", "lab", randomUUID(), secret, 28800);
+      const sessionId=randomUUID();
+      if(labSessions.size>=1000)labSessions.delete(labSessions.keys().next().value);
+      labSessions.set(sessionId,{until:Date.now()+1800000,hash:cfg.labPasswordHash});
+      issue(res, "genarch_lab", "lab-v2", sessionId, secret, 1800);
       res.writeHead(303, {
         Location: "/development",
         "Cache-Control": "no-store",

@@ -25,3 +25,5 @@ The lab is hidden from the main navigation and protected at the server for `/dev
 ## Validation
 
 `node tests/backend.mjs` uses a mock Gemini response with a real raster fixture; it makes no paid request. It validates lab access, consent, same-origin submission, ownership isolation, output image normalization, job status and disabled-service behavior. Real provider/account permissions can only be verified after the owner adds their own key. Do one deliberate real generation before inviting customers.
+
+Lab sessions expire after 30 minutes and are invalidated on backend restart or password changes. Lock lab explicitly revokes the current session. A one-time service-worker migration refreshes old tabs, and subsequent page navigation uses the network first so an old cached menu cannot keep exposing the lab entry.

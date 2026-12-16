@@ -42,12 +42,22 @@ function LabGuard({ children }: { children: React.ReactNode }) {
   const [ok, setOk] = useState(!restricted);
   useEffect(() => {
     if (!restricted) return;
-    fetch("/api/lab/session", { cache: "no-store" })
+    let alive=true;
+    const check=()=>fetch("/api/lab/session", { cache: "no-store" })
       .then((r) => {
+        if(!alive)return;
         if (r.ok) setOk(true);
-        else location.replace("/lab/login");
+        else {setOk(false);location.replace("/lab/login");}
       })
-      .catch(() => location.replace("/lab/login"));
+      .catch(() => {if(alive){setOk(false);location.replace("/lab/login");}});
+    void check();
+    const shown=()=>{void check();};
+    const visible=()=>{if(!document.hidden)void check();};
+    const locked=(event:StorageEvent)=>{if(event.key==='genarch-lab-lock'){setOk(false);location.replace('/lab/login');}};
+    window.addEventListener('pageshow',shown);document.addEventListener('visibilitychange',visible);
+    window.addEventListener('storage',locked);
+    const timer=setInterval(shown,10000);
+    return()=>{alive=false;clearInterval(timer);window.removeEventListener('storage',locked);window.removeEventListener('pageshow',shown);document.removeEventListener('visibilitychange',visible);};
   }, [restricted]);
   return ok ? (
     <>{children}</>
