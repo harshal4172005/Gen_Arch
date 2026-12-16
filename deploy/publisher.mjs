@@ -120,7 +120,7 @@ async function deploy(sha) {
 }
 async function poll() {
   const res = await fetch(
-    `https://api.github.com/repos/${repo}/actions/workflows/genarch.yml/runs?branch=main&event=push&status=completed&per_page=5`,
+    `https://api.github.com/repos/${repo}/actions/workflows/genarch.yml/runs?branch=main&event=push&status=completed&per_page=5&_genarch=${Date.now()}`,
     {
       headers: {
         "User-Agent": "GenArch-release-publisher",
