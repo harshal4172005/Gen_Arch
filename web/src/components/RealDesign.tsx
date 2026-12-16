@@ -10,6 +10,7 @@ export function RealDesign() {
   const [before, setBefore] = useState(""),
     [compare, setCompare] = useState<"before" | "after">("after");
   const alive = useRef(true);
+  useEffect(()=>{if(!open)return;const previous=document.activeElement as HTMLElement|null;document.querySelector<HTMLTextAreaElement>('#real-design-prompt')?.focus();const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOpen(false);}if(event.key==='Tab'){const items=Array.from(document.querySelectorAll<HTMLElement>('.genarch-design-overlay button:not(:disabled),.genarch-design-overlay textarea,.genarch-design-overlay input,.genarch-design-overlay a'));const first=items[0],last=items[items.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};document.addEventListener('keydown',key);return()=>{document.removeEventListener('keydown',key);previous?.focus();};},[open]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -124,7 +125,7 @@ export function RealDesign() {
   }
   return (
     <>
-      <button onClick={() => void show()}>Create AI design</button>
+      <button className="genarch-ai-launch" onClick={() => void show()}>Create AI design</button>
       {open && (
         <div
           className="genarch-design-overlay"
