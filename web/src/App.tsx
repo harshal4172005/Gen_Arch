@@ -100,6 +100,8 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         if (e.shiftKey) useStore.getState().redoStep();
@@ -167,7 +169,7 @@ function Shell({ screen, children, testid, panel }: { screen: Screen; children: 
     const t = window.setTimeout(() => setAnim(''), 400);
     return () => window.clearTimeout(t);
   }, [screen]);
-  return <div id="app" className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{UI_PREVIEW && <PreviewNav />}{children}</div>;
+  return <div id="app" className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{UI_PREVIEW && <PreviewNav />}{UI_PREVIEW && screen === 'room' && <header className="studio-intro"><div><p className="studio-eyebrow">THE INTERIOR STUDIO</p><h1>A fresh perspective.<br className="studio-mobile-break"/> A space that's you.</h1><p>Try materials on a sample room, or upload your own photo to start.</p></div><div className="studio-guide" aria-label="How it works"><span><b>01</b> Choose a space</span><span><b>02</b> Make it yours</span><span><b>03</b> Save &amp; share</span></div></header>}{children}</div>;
 }
 
 function PreviewNav() {
@@ -176,10 +178,13 @@ function PreviewNav() {
   const roomId = useStore((s) => s.roomId);
   const screen = useStore((s) => s.screen);
   return <nav className="preview-nav" aria-label="GenArch room editor" data-testid="preview-nav">
-    <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="27" height="28"/>GenArch <small>INTERIOR STUDIO</small><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select></span>
-    <div>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}
-    <button onClick={() => useStore.getState().go('how')}>Upload photo</button><RealDesign/></div>
+    <div className="studio-masthead">
+      <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="34" height="36"/><span>GenArch<small>YOUR SPACE. YOUR POSSIBILITIES.</small></span></span>
+      <div className="studio-actions"><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select><button className="studio-upload" onClick={() => useStore.getState().go('how')}><span aria-hidden="true">＋</span> Upload photo</button><RealDesign/></div>
+    </div>
+    <div className="studio-rooms" aria-label="Example rooms"><span className="studio-room-label">EXPLORE A SPACE</span>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}</div>
   </nav>;
+
 }
 
 /** "Loading…", with a kind word when the connection is slow and a file is being tried again. */

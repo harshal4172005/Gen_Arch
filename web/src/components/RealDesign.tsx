@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 export function RealDesign() {
   const [open, setOpen] = useState(false),
     [configured, setConfigured] = useState(false),
@@ -125,8 +126,8 @@ export function RealDesign() {
   }
   return (
     <>
-      <button className="genarch-ai-launch" onClick={() => void show()}>Create AI design</button>
-      {open && (
+      <button className="genarch-ai-launch" aria-label="Create AI design" onClick={() => void show()}>Create AI design</button>
+      {open && createPortal(
         <div
           className="genarch-design-overlay"
           role="dialog"
@@ -215,7 +216,7 @@ export function RealDesign() {
               </>
             )}
           </section>
-        </div>
+        </div>, document.body
       )}
     </>
   );

@@ -380,8 +380,8 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
       <Top back={client ? undefined : () => go('details')} title="Start" />
       <div className="scr pad" data-testid="welcome" data-screen="how">
         <StaffLogo h={40} className="logo-top" />
-        <h1 style={{ fontSize: 16 }}>{first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?</h1>
-        <p className="sub" style={{ marginBottom: 12 }}>Pick one of two</p>
+        <h1 style={{ fontSize: 16 }}>{UI_PREVIEW ? 'Your room. A new beginning.' : `${first(lead?.name) ? `Hey ${first(lead?.name)} 👋 ` : ''}How do you want to start?`}</h1>
+        <p className="sub" style={{ marginBottom: 12 }}>{UI_PREVIEW ? 'Choose a clear room photo. Include the surfaces you want to change.' : 'Pick one of two'}</p>
         {/* DISABLED: Demo Room — "Try a demo area" card; the visitor starts with Upload your photo
         <button className="choice" onClick={() => go('rooms')} data-testid="how-demo">
           <img src={`${DATA}/rooms/${rooms[0]?.id ?? 'living-01'}/thumb.webp`} alt="" />
@@ -395,7 +395,7 @@ function How({ rooms }: { rooms: { id: string; name: string }[] }) {
         </div> : null}
         {/* was: <div className="start-two"> (always) */}
         <div className="start-two" hidden={guest && !sum.rooms && !deviceSets}>
-          {!guest && <CustomCard />}
+          {!guest && <CustomCard title={UI_PREVIEW ? 'Choose a room photo' : undefined} sub={UI_PREVIEW ? 'JPG, PNG or HEIC · From your camera or gallery' : undefined} />}
           {/* DISABLED: Showroom demo — the 2nd Start card is now History (below)
           <button className="choice" onClick={() => setDemo(true)} data-testid="showroom-demo-card">
             <img src={samplePhotoUrl(SAMPLE_PHOTOS.veneer)} alt="" />

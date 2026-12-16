@@ -568,7 +568,7 @@ export function RoomScreen({ assets, data, rooms, stage, editor }: { assets: Roo
               <button className="ib" onClick={() => s.removeRequest(i)} aria-label="Remove request"><Ic n="x" s={16} /></button>
             </div>
           ))}
-          {!aiChanges && n === 0 && <p className="sub" style={{ padding: '6px 0' }}>{custom ? 'Tap a category below, draw around the part, then pick' : 'Tap a category below to change something'}</p>}
+          {!aiChanges && n === 0 && <div className="studio-empty-design"><span className="studio-empty-icon" aria-hidden="true"><Ic n="pen" s={26}/></span><b>Small changes.<br/>A whole new feel.</b><p>{custom ? 'Choose a surface below, mark the area in your photo, then explore colours and finishes.' : 'Choose a surface below to explore colours and finishes. See your choices on the room as you go.'}</p><span>Materials first. Possibilities next.</span></div>}
         </div>
       </div>
       {(
