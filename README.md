@@ -54,3 +54,5 @@ Pushes to GitHub `main` run `GenArch checks`. The server polls successful runs a
 The previous photo interior studio remains at `/living` in local development. Its cloud/AI/backend services are not enabled on the new static deployment. Configure only your own credentials for future services. See [credits](CREDITS.md) and [brand assets](brand/README.md).
 
 See [GenArch service configuration](docs/GENARCH-SERVICE-SETUP.md) for provider and backend settings. Paid generation remains disabled until the GenArch backend and credentials have been configured and validated.
+
+The main editor now includes the direct room-design backend. Only one Gemini API key and model access are required for this path; PostgreSQL/object storage are not required. See [current generation setup](docs/GENARCH-SERVICE-SETUP.md). The Development Lab is password-protected and hidden from main navigation.

@@ -1,3 +1,4 @@
+import { RealDesign } from './components/RealDesign';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flow } from './components/Flow';
 import { keepLead, saveLead, sendPending, summarise } from './lead';
@@ -175,9 +176,9 @@ function PreviewNav() {
   const roomId = useStore((s) => s.roomId);
   const screen = useStore((s) => s.screen);
   return <nav className="preview-nav" aria-label="GenArch room editor" data-testid="preview-nav">
-    <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="27" height="28"/>GenArch <small>INTERIOR STUDIO</small><a href="/development">Development lab ↗</a><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select></span>
+    <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="27" height="28"/>GenArch <small>INTERIOR STUDIO</small><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select></span>
     <div>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}
-    <button onClick={() => useStore.getState().go('how')}>Upload photo</button></div>
+    <button onClick={() => useStore.getState().go('how')}>Upload photo</button><RealDesign/></div>
   </nav>;
 }
 

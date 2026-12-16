@@ -80,6 +80,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
+    if (/^\/(development|architecture|redesign|lab)(\/|$)/.test(u.pathname)) return;
     if (page(u.pathname)) e.respondWith(caches.open(APP).then((c) => c.match('/', { ignoreVary: true })).then((r) => r || fetch(e.request)));
     return;
   }

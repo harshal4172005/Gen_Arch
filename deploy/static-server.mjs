@@ -2,8 +2,16 @@ import http from "node:http";
 import { createReadStream } from "node:fs";
 import { stat, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { createBackend } from "./backend.mjs";
 const root = path.resolve(process.env.GENARCH_ROOT || process.cwd());
 const fixed = process.env.DIST_DIR ? path.resolve(process.env.DIST_DIR) : null;
+const backend = await createBackend({
+  root,
+  packageFile: fixed
+    ? path.resolve(fixed, "..", "package.json")
+    : path.join(root, "current", "web", "package.json"),
+  secure: process.env.GENARCH_INSECURE_LOCAL !== "1",
+});
 const port = Number(process.env.PORT || 4325),
   host = process.env.HOST || "127.0.0.1";
 const types = {
@@ -47,11 +55,6 @@ async function file(base, rel) {
 const server = http.createServer(async (req, res) => {
   try {
     Object.entries(headers).forEach(([k, v]) => res.setHeader(k, v));
-    if (!["GET", "HEAD"].includes(req.method || "")) {
-      res.writeHead(405, { Allow: "GET, HEAD" });
-      res.end();
-      return;
-    }
     let name;
     try {
       name = decodeURIComponent(
@@ -59,6 +62,12 @@ const server = http.createServer(async (req, res) => {
       );
     } catch {
       res.writeHead(400);
+      res.end();
+      return;
+    }
+    if (await backend.handle(req, res, name)) return;
+    if (!["GET", "HEAD"].includes(req.method || "")) {
+      res.writeHead(405);
       res.end();
       return;
     }
@@ -122,7 +131,7 @@ const server = http.createServer(async (req, res) => {
         "Cache-Control": "no-store",
       });
       res.end(
-        '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>GenArch privacy</title><body style="font-family:system-ui;max-width:680px;margin:60px auto;padding:20px;line-height:1.8"><h1>Your room stays on your device.</h1><p>GenArch stores room photos, design conversations and projects in your browser’s IndexedDB. They are not uploaded to this server or an AI provider by the current release. Export a project to keep a backup; clearing site data removes local projects.</p><p>Camera access is requested only when you open guided capture. It stops when capture closes or the tab is hidden. The camera uses video only, with no microphone recording. No analytics are included in this workspace. Our hosting provider processes the connection information required to serve this site.</p><a href="/redesign">Return to GenArch</a></body></html>',
+        '<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>GenArch privacy</title><body style="font-family:system-ui;max-width:680px;margin:60px auto;padding:20px;line-height:1.8"><h1>Your room stays on your device.</h1><p>GenArch stores room photos, design conversations and projects in your browser’s IndexedDB. They remain local unless you explicitly choose AI generation and consent to sending the displayed photo and instructions to Gemini. AI jobs and results are stored privately on this server for up to 24 hours. Export a project to keep a backup; clearing site data removes local projects.</p><p>Camera access is requested only when you open guided capture. It stops when capture closes or the tab is hidden. The camera uses video only, with no microphone recording. Generated results are accessible only to the browser session that created them. No analytics are included in this workspace. Our hosting provider processes the connection information required to serve this site.</p><a href="/redesign">Return to GenArch</a></body></html>',
       );
       return;
     }

@@ -1,3 +1,4 @@
+import { passwordHash } from "../deploy/backend.mjs";
 // Isolated software acceptance tests. Uses synthetic camera frames, never the user's camera.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -28,6 +29,25 @@ await writeFile(
   ]),
 );
 const publicBase = process.env.GENARCH_TEST_BASE;
+const fixtureRoot = path.join(out, "fixture-server");
+await mkdir(path.join(fixtureRoot, "secrets"), { recursive: true });
+const labPassword =
+  process.env.GENARCH_TEST_LAB_PASSWORD || "fixture-lab-password";
+await writeFile(
+  path.join(fixtureRoot, "secrets/backend.json"),
+  JSON.stringify({
+    siteUrl: "http://127.0.0.1:4398",
+    sessionSecret: "fixture-session-secret-not-for-production",
+    labPasswordHash: passwordHash(labPassword),
+  }),
+);
+async function unlock(ctx) {
+  const r = await ctx.request.post(base + "/lab/unlock", {
+    form: { password: labPassword },
+    headers: { Origin: base },
+  });
+  if (r.status() !== 200) throw Error("Test lab login failed");
+}
 const base = publicBase || "http://127.0.0.1:4398";
 const server = publicBase
   ? null
@@ -35,6 +55,8 @@ const server = publicBase
       env: {
         ...process.env,
         DIST_DIR: path.join(root, "web", "dist"),
+        GENARCH_ROOT: fixtureRoot,
+        GENARCH_INSECURE_LOCAL: "1",
         PORT: "4398",
       },
       stdio: ["ignore", "pipe", "pipe"],
@@ -73,6 +95,7 @@ try {
     permissions: ["camera"],
     acceptDownloads: true,
   });
+  await unlock(context);
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
   const mutations = [];
@@ -265,6 +288,7 @@ try {
       serviceWorkers: "block",
       acceptDownloads: true,
     });
+    await unlock(ctx);
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
     await p.goto(base + "/redesign");

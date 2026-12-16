@@ -26,7 +26,7 @@ test("static host serves the SPA, protects private paths and restricts methods",
       ).unref();
     });
     const base = "http://127.0.0.1:4397";
-    const home = await fetch(base + "/redesign");
+    const home = await fetch(base + "/living");
     assert.equal(home.status, 200);
     assert.match(await home.text(), /GenArch fixture/);
     assert.match(home.headers.get("permissions-policy"), /camera=\(self\)/);

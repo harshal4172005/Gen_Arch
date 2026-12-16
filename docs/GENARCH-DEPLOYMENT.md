@@ -4,7 +4,7 @@
 
 All project files are under `/home/ubuntu/genarch`: `source` for the Git working copy, `releases/<sha>` for tested builds, `current` as the active relative symlink, `deploy` for bootstrap configuration, `keys` for the repository-scoped Git deploy key, `tls` for this site's certificates, and `logs`/`cache` for operational files. The only allowed shared-system entries, if explicitly approved, are the new GenArch Nginx entry, new GenArch certificate-renewal unit links and the timer enable link. No existing project or Nginx site configuration should be edited.
 
-Two project-labelled Docker containers provide the static host and CI publisher. They have CPU/memory/PID limits, no Docker socket, no extra capabilities and no privileged mode. Starting them does not restart other containers. The host exposes the static application only on loopback port 4325. Nginx provides the public HTTPS route at `genarch.140.245.195.222.sslip.io`, using the same free DNS pattern as Prism.
+Two project-labelled Docker containers provide the static host and CI publisher. They have CPU/memory/PID limits, no Docker socket, no extra capabilities and no privileged mode. Starting them does not restart other containers. The host exposes the static application only on loopback port 4326. Nginx provides the public HTTPS route at `genarch.140.245.195.222.sslip.io`, using the same free DNS pattern as Prism.
 
 ## Source and releases
 
@@ -25,3 +25,5 @@ Initial activation and changes to infrastructure scripts are manual and reviewed
 The static server rejects mutating requests and private dot paths, applies camera/self-origin policy, blocks inherited admin/API routes, and serves a local-storage privacy notice. There is no production AI backend yet. Any provider integration needs its own server authorization, limits, secrets and privacy design before uploads are enabled.
 
 The free sslip.io address depends on a third-party DNS service and is suitable for the current test deployment. Use an owned domain for a commercial launch. A temporary Cloudflare quick tunnel is a fallback only and does not provide a stable deployment address.
+
+The direct room-design backend is integrated into the web host. Private configuration is in `secrets/backend.json`; jobs/results use `data/generation`. Only that data directory is writable by the web container; private configuration is read-only. The build publisher has no access to generation data or secrets. The original database/API/admin routes remain disabled. Use the current service setup guide for the single Gemini-key integration.

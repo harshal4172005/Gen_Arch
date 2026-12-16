@@ -26,3 +26,6 @@ web/dist-server/
 
 # Font binaries are local assets; do not redistribute them in the public repository.
 web/src/fonts/*.woff2
+# Private generation service state and credentials (never publish).
+/secrets/
+/data/
