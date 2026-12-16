@@ -28,6 +28,7 @@ jobs:
       - run: node --test tests/static-server.mjs
       - run: node tests/redesign-browser.mjs
       - run: node tests/editor-browser.mjs
+      - run: node tests/customer-browser.mjs
       - run: node tests/backend.mjs
       - run: node tests/backend-browser.mjs
       - run: node tests/lab-cache-browser.mjs

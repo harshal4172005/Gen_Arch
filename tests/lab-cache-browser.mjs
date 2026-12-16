@@ -70,7 +70,7 @@ try {
     const r = await navigator.serviceWorker.getRegistration();
     await r.update();
   });
-  await p.getByTestId("composite").waitFor({ timeout: 45000 });
+  await p.getByTestId("customer-home").waitFor({ timeout: 45000 });
   assert.equal(
     await p.getByRole("link", { name: /Development lab/ }).count(),
     0,
@@ -91,7 +91,7 @@ try {
   await other.getByRole("heading", { name: "The next perspective." }).waitFor();
   await p.bringToFront();
   await p.getByRole("button", { name: "Lock lab", exact: true }).click();
-  await p.getByTestId("composite").waitFor();
+  await p.getByTestId("customer-home").waitFor();
   await other.bringToFront();
   await other
     .getByRole("heading", { name: "Private development lab", exact: true })

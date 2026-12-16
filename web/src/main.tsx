@@ -1,5 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import "./boot.css";
 const photoStudio =
   location.pathname.startsWith("/redesign") ||
   location.pathname.startsWith("/development/capture");
@@ -20,9 +21,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Suspense
       fallback={
-        <div style={{ padding: 40, fontFamily: "system-ui", color: "#68755f" }}>
-          Opening GenArch…
-        </div>
+        <div className="genarch-boot" role="status"><span className="genarch-boot-lines" aria-hidden="true"/><img src="/brand/genarch-logo.svg" alt=""/><strong>GenArch</strong><small>Opening your studio…</small></div>
       }
     >
       <LabGuard>

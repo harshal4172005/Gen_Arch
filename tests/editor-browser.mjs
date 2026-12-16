@@ -10,13 +10,18 @@ try{if(server)await new Promise((resolve,reject)=>{server.stdout.once('data',res
 for(const width of [360,390,820,1024,1440]) {
   const ctx=await browser.newContext({viewport:{width,height:950},serviceWorkers:'block',reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(base+'/');await page.getByTestId('studio').waitFor({timeout:25000});
+  await page.goto(base+'/');await page.getByTestId('customer-home').waitFor({timeout:25000});
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByLabel('Colour theme').selectOption('light');
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
-  await page.reload();await page.getByTestId('studio').waitFor();
+  await page.reload();await page.getByTestId('customer-home').waitFor();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   assert.equal(await page.getByLabel('Colour theme').inputValue(),'light');
   await page.getByLabel('Colour theme').selectOption('dark');
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  await page.getByRole('button',{name:'Back to home',exact:true}).click();
+  await page.getByRole('button',{name:'Try a sample room',exact:true}).click();
+  await page.getByTestId('studio').waitFor();
   assert.equal(await page.locator('#app').evaluate(el=>el.scrollWidth>el.clientWidth),false,'studio must fit viewport');
   assert.equal(await page.getByRole('link',{name:/development lab/i}).count(),0);
   assert.ok((await page.getByTestId('preview-nav').boundingBox()).y<2,'navigation must stay at the top');

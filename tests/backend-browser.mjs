@@ -28,11 +28,12 @@ const sharp = createRequire(new URL("../web/package.json", import.meta.url))(
     .jpeg()
     .toBuffer();
 const mock = path.join(fixture, "mock.mjs"),
-  counter = path.join(fixture, "provider-count");
+  counter = path.join(fixture, "provider-count"),
+  lastRequest = path.join(fixture, 'provider-request.json');
 await writeFile(counter, "0");
 await writeFile(
   mock,
-  `import fs from 'node:fs';globalThis.fetch=async(url)=>{if(!String(url).startsWith('https://generativelanguage.googleapis.com/'))throw Error('Unexpected outbound request');const file=${JSON.stringify(counter)};fs.writeFileSync(file,String(Number(fs.readFileSync(file,'utf8'))+1));return new Response(JSON.stringify({candidates:[{content:{parts:[{inlineData:{data:${JSON.stringify(image.toString("base64"))},mimeType:'image/jpeg'}}]}}]}));};await import(${JSON.stringify(pathToFileURL(path.join(root, "deploy/static-server.mjs")).href)});`,
+  `import fs from 'node:fs';globalThis.fetch=async(url,options)=>{if(!String(url).startsWith('https://generativelanguage.googleapis.com/'))throw Error('Unexpected outbound request');const file=${JSON.stringify(counter)};fs.writeFileSync(file,String(Number(fs.readFileSync(file,'utf8'))+1));fs.writeFileSync(${JSON.stringify(lastRequest)},options.body);return new Response(JSON.stringify({candidates:[{content:{parts:[{inlineData:{data:${JSON.stringify(image.toString("base64"))},mimeType:'image/jpeg'}}]}}]}));};await import(${JSON.stringify(pathToFileURL(path.join(root, "deploy/static-server.mjs")).href)});`,
 );
 const server = spawn(process.execPath, [mock], {
   env: {
@@ -56,7 +57,7 @@ try {
       viewport: { width: 1280, height: 950 },
     }),
     p = await context.newPage();
-  await p.goto(base);
+  await p.goto(base + '/living');
   await p.getByTestId("composite").waitFor();
   await p
     .getByRole("button", { name: "Create AI design", exact: true })
@@ -91,8 +92,23 @@ try {
     .click();
   await p.getByAltText("AI-generated room design").waitFor();
   assert.equal(await readFile(counter, "utf8"), "1");
+  await p.getByRole('button',{name:'Natural',exact:true}).click();
+  await p.getByLabel('What would you change?').fill('Try a lighter rug, keeping the rest of this design.');
+  await p.getByRole('checkbox').check();
+  await p.getByRole('button',{name:'Generate room design',exact:true}).click();
+  await p.getByAltText('AI-generated room design').waitFor();
+  assert.equal(await readFile(counter,'utf8'),'2','refinement is one intentional new provider request');
+  const providerBody=JSON.parse(await readFile(lastRequest,'utf8'));
+  assert.match(providerBody.contents[0].parts[0].text,/Style direction: Natural/);
+  assert.equal((await sharp(Buffer.from(providerBody.contents[0].parts[1].inlineData.data,'base64')).metadata()).width,100,'refinement uses previous generated image, not the original room');
+  await p.getByRole('button',{name:'Save to project',exact:true}).click();
+  await p.getByText('Saved to My projects on this device.',{exact:true}).waitFor();
+  await p.keyboard.press('Escape');
+  await p.getByRole('button',{name:'My projects',exact:true}).click();
+  await p.locator('.customer-project-card').first().click();
+  await p.waitForFunction(()=>document.querySelector('.customer-project-details>img')?.naturalWidth===100);
   console.log(
-    "Browser generation flow passed: consent, real canvas upload, mock Gemini job, private result rendering, and result recovery after reload without a second provider call. No paid API used.",
+    "Browser generation flow passed: consent, real canvas upload, mock Gemini job, private result rendering, recovery without duplicate calls, intentional refinement and saving the actual result to a local project. No paid API used.",
   );
 } finally {
   await browser?.close();

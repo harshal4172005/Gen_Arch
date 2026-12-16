@@ -6,10 +6,11 @@ import type { RoomSize } from './roomSize';
 import type { Tier } from './tier';
 import type { AiGen, AiRoom, EarlierDesign } from './aiClient';
 import type { Choice } from './types';
+import { UI_PREVIEW } from './preview';
 
 export type Theme = 'light' | 'dark';
 /** Persist the customer's appearance preference; start with the dark studio. */
-const initialTheme = (): Theme => { try { return localStorage.getItem('genarch-editor-theme') === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
+const initialTheme = (): Theme => { try { const pref=localStorage.getItem('genarch-appearance');if(pref==='system')return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';return (pref||localStorage.getItem('genarch-editor-theme')) === 'light' ? 'light' : 'dark'; } catch { return 'dark'; } };
 
 /** A brush stroke in photo pixels: the painted area is every point within r of the line. */
 export interface Stroke { r: number; points: [number, number][] }
@@ -33,7 +34,7 @@ export const firstName = (name?: string | null) => { const f = (name ?? '').trim
 /** Same choices, whatever the key order. */
 export const verKey = (c: Record<string, unknown> | undefined) => JSON.stringify(Object.keys(c ?? {}).sort().map((k) => [k, c![k]]));
 
-export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared';
+export type Screen = 'details' | 'how' | 'rooms' | 'setup' | 'room' | 'shared' | 'home' | 'projects' | 'settings' | 'account';
 /** A saved version of a room's design (V1 the photo with the chosen theme, then V2, V3… the visitor's changes). */
 /** A version = the original photo + its choices (one layer per changed part). Generate preview starts from the version on
  *  show: new version = its choices + the pending changes; later versions stay as they are. */
@@ -216,7 +217,7 @@ export const useStore = create<State>((set, get) => ({
   steps: {},
   requests: {},
   theme: initialTheme(),
-  screen: loadLead() ? 'how' : 'details',
+  screen: UI_PREVIEW ? 'home' : loadLead() ? 'how' : 'details',
   lead: loadLead(),
   visit: { at: Date.now(), kit: false, wa: false },
   flagVisit: (k) => set((s) => ({ visit: { ...s.visit, [k]: true } })),
@@ -281,7 +282,7 @@ export const useStore = create<State>((set, get) => ({
   setStep: (objectId, step) => set((s) => ({ steps: { ...s.steps, [objectId]: step } })),
   addRequest: (text) => { get().adoptViewed(); set((s) => ({ requests: { ...s.requests, [s.roomId]: [...(s.requests[s.roomId] ?? []), text.slice(0, 300)] } })); },
   removeRequest: (i) => set((s) => ({ requests: { ...s.requests, [s.roomId]: (s.requests[s.roomId] ?? []).filter((_, j) => j !== i) } })),
-  setTheme: (theme) => { try { localStorage.setItem('genarch-editor-theme', theme); } catch {} set({ theme }); },
+  setTheme: (theme) => { try { localStorage.setItem('genarch-editor-theme', theme);localStorage.setItem('genarch-appearance',theme); } catch {} set({ theme }); },
   setChoice: (objectId, choice, label) => get().applyMany({ [objectId]: choice }, label),
   applyMany: (changes, label, text) => {
     const { roomId, choices, undo, log } = get();
@@ -475,11 +476,11 @@ useStore.subscribe((s, prev) => {
   window.clearTimeout(linkTimer);
   linkTimer = window.setTimeout(async () => {
     if (useStore.getState().screen !== 'room') {
-      if (location.pathname !== '/' || location.search) history.replaceState(null, '', '/');
+      if (location.pathname !== '/' || location.search) history.replaceState(history.state, '', '/');
       return;
     }
     const { encodeDesign } = await import('./link');
     const path = await encodeDesign(s.roomId, s.choices, s.data!);
-    if (path !== location.pathname + location.search) history.replaceState(null, '', path);
+    if (path !== location.pathname + location.search) history.replaceState(history.state, '', path);
   }, 150);
 });

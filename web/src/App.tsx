@@ -1,4 +1,6 @@
 import { RealDesign } from './components/RealDesign';
+import { CustomerFrame, SaveProjectButton } from './customer/CustomerExperience';
+import { newProject } from './customer/projects';
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Flow } from './components/Flow';
 import { keepLead, saveLead, sendPending, summarise } from './lead';
@@ -57,9 +59,10 @@ export function App() {
       .then(async ([d, r]) => {
         const url = new URL(location.href);
         const design = await decodeDesign(url, r, d);
+        const requestedScreen=useStore.getState().screen;
         init(d, r, design.roomId, design.choices);
         await restoreSession(url.searchParams.get('s') === '1');   // a reload (same tab = same visitor) brings back their versions and rooms; a shared design page does not
-        if (UI_PREVIEW && !design.roomId && useStore.getState().screen !== 'room' && r[0]) useStore.getState().start(r[0].id);
+        if (UI_PREVIEW && !design.roomId && location.pathname === '/' && requestedScreen === 'home') useStore.getState().go('home');
         // a link from Finish (s=1) opens the design page first; n = the first name only
         if (design.roomId && url.searchParams.get('s') === '1') useStore.setState({ screen: 'shared', sharedName: firstName((url.searchParams.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 20)) });
       })
@@ -169,7 +172,8 @@ function Shell({ screen, children, testid, panel }: { screen: Screen; children: 
     const t = window.setTimeout(() => setAnim(''), 400);
     return () => window.clearTimeout(t);
   }, [screen]);
-  return <div id="app" className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{UI_PREVIEW && <PreviewNav />}{UI_PREVIEW && screen === 'room' && <header className="studio-intro"><div><p className="studio-eyebrow">THE INTERIOR STUDIO</p><h1>A fresh perspective.<br className="studio-mobile-break"/> A space that's you.</h1><p>Try materials on a sample room, or upload your own photo to start.</p></div><div className="studio-guide" aria-label="How it works"><span><b>01</b> Choose a space</span><span><b>02</b> Make it yours</span><span><b>03</b> Save &amp; share</span></div></header>}{children}</div>;
+  const content = <div id="app" tabIndex={-1} className={`${screen}${anim}${panel ? ' panel-open' : ''}`} data-testid={testid} data-screen={screen}>{UI_PREVIEW && screen === 'room' && <PreviewNav />}{children}</div>;
+  return UI_PREVIEW ? <CustomerFrame screen={screen}>{content}</CustomerFrame> : content;
 }
 
 function PreviewNav() {
@@ -178,11 +182,8 @@ function PreviewNav() {
   const roomId = useStore((s) => s.roomId);
   const screen = useStore((s) => s.screen);
   return <nav className="preview-nav" aria-label="GenArch room editor" data-testid="preview-nav">
-    <div className="studio-masthead">
-      <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="34" height="36"/><span>GenArch<small>YOUR SPACE. YOUR POSSIBILITIES.</small></span></span>
-      <div className="studio-actions"><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select><button className="studio-upload" onClick={() => useStore.getState().go('how')}><span aria-hidden="true">＋</span> Upload photo</button><RealDesign/></div>
-    </div>
-    <div className="studio-rooms" aria-label="Example rooms"><span className="studio-room-label">EXPLORE A SPACE</span>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}</div>
+    <div className="studio-masthead"><span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="30" height="32"/><span>GenArch<small>ROOM STUDIO</small></span></span><div className="studio-actions"><button className="studio-upload" onClick={() => useStore.getState().go('how')}>Upload photo</button><SaveProjectButton/><RealDesign/></div></div>
+    <div className="studio-rooms" aria-label="Room views"><span className="studio-room-label">YOUR SPACE</span>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => {if(r.id!==roomId)newProject();useStore.getState().start(r.id);}}>{r.name}</button>)}</div>
   </nav>;
 
 }
