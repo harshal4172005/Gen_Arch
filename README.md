@@ -1,8 +1,8 @@
 # GenArch
 
-GenArch combines a photo room studio with an editable architectural workspace. The photo workflow is the default entry at `/` and `/redesign`; floor plans and 3D remain at `/architecture`.
+GenArch Interior Studio is the main product at `/`, built on the preserved original photo editor with GenArch branding, catalogue editing, quick previews and a persisted light/dark choice. New work lives in `/development`: guided capture/chat at `/development/capture` and floor plans/3D at `/development/architecture`. The older `/redesign` and `/architecture` addresses remain compatible.
 
-Test the hosted app: **https://genarch.140.245.195.222.sslip.io/redesign**. The HTTPS address supports phone camera access after permission is granted.
+Test the hosted app: **https://genarch.140.245.195.222.sslip.io/**. The HTTPS address supports phone camera access after permission is granted.
 
 ## Run locally
 
@@ -52,3 +52,5 @@ The isolated Oracle deployment lives at `/home/ubuntu/genarch`. A static Node se
 Pushes to GitHub `main` run `GenArch checks`. The server polls successful runs and builds/publishes a release atomically; a failed build keeps the current release. See [deployment operations](docs/GENARCH-DEPLOYMENT.md). The inherited manual `Deploy to VPS` workflow is unrelated; do not use it for this deployment.
 
 The previous photo interior studio remains at `/living` in local development. Its cloud/AI/backend services are not enabled on the new static deployment. Configure only your own credentials for future services. See [credits](CREDITS.md) and [brand assets](brand/README.md).
+
+See [GenArch service configuration](docs/GENARCH-SERVICE-SETUP.md) for provider and backend settings. Paid generation remains disabled until the GenArch backend and credentials have been configured and validated.

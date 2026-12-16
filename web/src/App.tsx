@@ -170,11 +170,12 @@ function Shell({ screen, children, testid, panel }: { screen: Screen; children: 
 }
 
 function PreviewNav() {
+  useStore((s) => s.theme);
   const rooms = useStore((s) => s.rooms);
   const roomId = useStore((s) => s.roomId);
   const screen = useStore((s) => s.screen);
-  return <nav className="preview-nav" aria-label="Product preview" data-testid="preview-nav">
-    <span>GenArch preview</span>
+  return <nav className="preview-nav" aria-label="GenArch room editor" data-testid="preview-nav">
+    <span className="genarch-editor-brand"><img src="/brand/genarch-logo.svg" alt="" width="27" height="28"/>GenArch <small>INTERIOR STUDIO</small><a href="/development">Development lab ↗</a><select aria-label="Colour theme" value={useStore.getState().theme} onChange={e=>useStore.getState().setTheme(e.target.value as 'light'|'dark')}><option value="dark">Dark</option><option value="light">Light</option></select></span>
     <div>{rooms.map((r) => <button key={r.id} aria-pressed={screen === 'room' && roomId === r.id} onClick={() => useStore.getState().start(r.id)}>{r.name}</button>)}
     <button onClick={() => useStore.getState().go('how')}>Upload photo</button></div>
   </nav>;

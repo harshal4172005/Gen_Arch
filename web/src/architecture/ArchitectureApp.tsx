@@ -903,7 +903,7 @@ function Workspace() {
         <a href="/" className="a-brand" aria-label="GenArch architecture home">
           <img src="/brand/genarch-logo.svg" width="35" height="36" alt="" aria-hidden="true" />
           <b>
-            GenArch<span>ARCHITECTURE STUDIO</span>
+            GenArch<span>ARCHITECTURE LAB</span>
           </b>
         </a>
         <div className="a-project-title">

@@ -398,10 +398,10 @@ function Studio() {
         >
           <Icon name="menu" />
         </button>
-        <a className="r-brand" href="/redesign">
+        <a className="r-brand" href="/">
           <img src="/brand/genarch-logo.svg" alt="" />
           <span>
-            GenArch<small>ROOM STUDIO</small>
+            GenArch<small>CAPTURE LAB</small>
           </span>
         </a>
         <div className="r-project-name">

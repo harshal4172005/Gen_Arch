@@ -267,7 +267,7 @@ try {
     });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto(base + "/");
+    await p.goto(base + "/redesign");
     await wait(
       p.getByRole("button", { name: "Open guided camera", exact: true }),
     );

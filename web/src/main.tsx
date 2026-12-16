@@ -1,10 +1,11 @@
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 const photoStudio =
-  location.pathname === "/" || location.pathname.startsWith("/redesign");
-const architecture = location.pathname.startsWith("/architecture");
+  location.pathname.startsWith("/redesign") || location.pathname.startsWith("/development/capture");
+const architecture = location.pathname.startsWith("/architecture") || location.pathname.startsWith("/development/architecture");
+const development = location.pathname === "/development";
 const Root = lazy(() =>
-  photoStudio
+  development ? import("./DevelopmentLab") : photoStudio
     ? import("./redesign/RedesignApp")
     : architecture
       ? import("./architecture/ArchitectureApp")
