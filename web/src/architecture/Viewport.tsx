@@ -12,7 +12,7 @@ import {
 } from "./scene";
 import type { Project } from "./model";
 export type ViewportAPI = {
-  home(): void;
+  home(overhead?: boolean): void;
   focus(id: string): void;
   png(): Promise<Blob>;
   glb(): Promise<Blob>;
@@ -58,7 +58,7 @@ export const Viewport = forwardRef<
   useImperativeHandle(
     ref,
     () => ({
-      home: () => scene.current?.home(),
+      home: (overhead) => scene.current?.home(overhead),
       focus: (id) => scene.current?.focus(id),
       png: () =>
         scene.current

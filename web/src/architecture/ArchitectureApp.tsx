@@ -1122,6 +1122,11 @@ function Workspace() {
                     Full walls
                   </button>
                 </div>
+                {mode !== "walk" && (
+                  <button onClick={() => viewport.current?.home(true)} title="View the whole model from above">
+                    <Icon name="plan" size={15} /> Overhead
+                  </button>
+                )}
                 <label>
                   <input
                     type="checkbox"

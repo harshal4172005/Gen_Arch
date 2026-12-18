@@ -6,6 +6,7 @@
     <title>GenArch — Architecture Studio</title>
     <meta name="description" content="Capture your room, mark what you want to change and prepare a redesign in chat. Explore floor plans and 3D in GenArch." />
     <meta name="theme-color" content="#0E0E10" />
+    <link rel="stylesheet" href="/src/boot.css" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,6 +22,15 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
+    <div id="studio-entrance" role="status" aria-label="Opening GenArch">
+      <svg class="boot-traces" viewBox="0 0 800 320" aria-hidden="true" fill="none" stroke="currentColor">
+        <path pathLength="1" d="M-20 245 191 131 272 175 400 106 516 168 818 5"/>
+        <path pathLength="1" d="M830 278 638 175 566 214 402 126 251 207 -20 61"/>
+        <path pathLength="1" d="M90 330 90 246 265 152 398 224 690 66 690 -15"/>
+      </svg>
+      <div class="boot-lockup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 68" aria-hidden="true" class="boot-mark"><path fill="#AA96F0" d="M8 17 32 4 57 17 33 30Z"/><path fill="#7857D6" d="M8 17 21 24 21 42 33 49 33 63 8 49Z"/><path fill="#5634AB" d="M33 30 57 17 57 30 45 37 45 43 57 36 57 49 33 63 33 49 45 42 33 35Z"/></svg><div><strong>GenArch</strong><small>Architecture Studio</small></div></div>
+      <a class="boot-retry" href="">Taking a while? Reload studio</a>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

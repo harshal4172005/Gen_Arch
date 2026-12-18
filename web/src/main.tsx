@@ -1,6 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "./boot.css";
+
 const photoStudio =
   location.pathname.startsWith("/redesign") ||
   location.pathname.startsWith("/development/capture");
@@ -19,13 +19,10 @@ const Root = lazy(() =>
 );
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <Suspense
-      fallback={
-        <div className="genarch-boot" role="status"><span className="genarch-boot-lines" aria-hidden="true"/><img src="/brand/genarch-logo.svg" alt=""/><strong>GenArch</strong><small>Opening your studio…</small></div>
-      }
-    >
+    <Suspense fallback={null}>
       <LabGuard>
         <Root />
+        <StudioReady />
       </LabGuard>
     </Suspense>
   </StrictMode>,
@@ -65,4 +62,25 @@ function LabGuard({ children }: { children: React.ReactNode }) {
       Checking private workspace access…
     </div>
   );
+}
+
+function StudioReady() {
+  useEffect(() => {
+    const entrance = document.getElementById("studio-entrance");
+    if (!entrance) return;
+    let firstVisit = location.pathname === "/";
+    try {
+      firstVisit &&= !sessionStorage.getItem("genarch-entered");
+    } catch { /* Storage may be disabled. */ }
+    const animate = firstVisit && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shownSince = performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0;
+    let removal: number | undefined;
+    const finish = window.setTimeout(() => {
+      try { sessionStorage.setItem("genarch-entered", "1"); } catch {}
+      entrance.classList.add("boot-finished");
+      removal = window.setTimeout(() => entrance.remove(), animate ? 220 : 0);
+    }, animate ? Math.max(0, 1450 - (performance.now() - shownSince)) : 0);
+    return () => { clearTimeout(finish); clearTimeout(removal); };
+  }, []);
+  return null;
 }

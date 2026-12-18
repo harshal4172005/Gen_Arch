@@ -717,7 +717,7 @@ export class ArchitectureScene {
       this.model.add(outline);
     }
   }
-  home() {
+  home(overhead = false) {
     const points = this.project.rooms.flatMap((r) => r.points);
     const b = bounds(
       points.length
@@ -731,7 +731,9 @@ export class ArchitectureScene {
     this.controls.target.set(b.x + b.width / 2, 0, b.z + b.depth / 2);
     this.camera.position
       .copy(this.controls.target)
-      .add(new T.Vector3(span * 0.95, span * 1.04, span * 1.1));
+      .add(overhead
+        ? new T.Vector3(0, Math.max(b.depth, b.width / this.camera.aspect, 1) * 0.58 / Math.tan(T.MathUtils.degToRad(this.camera.fov / 2)), 0.01)
+        : new T.Vector3(span * 0.95, span * 1.04, span * 1.1));
     this.controls.update();
     this.dirty = true;
   }
